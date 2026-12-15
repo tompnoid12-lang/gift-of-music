@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 
 const INTERESTS = ['Space and planets', 'Dinosaurs', 'Soccer', 'Dancing', 'Drawing', 'Animals', 'Superheroes', 'Music', 'Reading', 'Swimming', 'Trains', 'Cooking'];
-const SPECIAL = ['Big bright smile', 'Heart of the home', 'Dreams of a puppy', 'Two little sisters', 'Has a baby brother', 'Loves to laugh', 'Brave and kind', 'Best hug giver'];
+const SPECIAL = ['Big bright smile', 'Heart of the home', 'Dreams of a puppy', 'Loves to laugh', 'Brave and kind', 'Best hug giver', 'Has a big sister', 'Has a big brother', 'Has a little sister', 'Has a little brother'];
 const BONNIE = { gender: 'girl', name: 'Bonnie', age: 9, hair: 'Golden', eyes: '', interests: ['Space and planets'], special: ['Two little sisters', 'Dreams of a puppy', 'Big bright smile', 'Heart of the home'], style: 'pop' };
 
 function chipHtml(values) { return values.map((v) => `<button type="button" class="chip" data-value="${v}">${v}</button>`).join(''); }
