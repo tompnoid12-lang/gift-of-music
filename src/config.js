@@ -33,5 +33,8 @@ module.exports = {
   // Shared secret the owner types on the "My letters" page to see orders.
   OWNER_TOKEN: process.env.OWNER_TOKEN || '',
 
+  // Optional Meta pixel/dataset ID for ad measurement. Empty = pixel off.
+  META_PIXEL_ID: (process.env.META_PIXEL_ID || '').replace(/[^0-9]/g, ''),
+
   FREE_GENERATION_CAP: 3,
 };

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thank you — The Gift of Music</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/pixel.js"></script>
 </head>
 <body>
 <header class="site">
@@ -31,6 +32,7 @@ const code = q.get('code');
 if (code) {
   document.getElementById('the-code').textContent = code;
   document.getElementById('done').hidden = false;
+  if (window.fbq) fbq('track', 'Purchase', { value: 19.99, currency: 'USD' });
 } else {
   document.getElementById('pending').hidden = false;
   const sid = q.get('session_id');

@@ -25,6 +25,8 @@ services:
         sync: false
       - key: OWNER_TOKEN
         sync: false
+      - key: META_PIXEL_ID
+        sync: false
       - key: RETURN_STREET
         sync: false
       - key: RETURN_CITY
