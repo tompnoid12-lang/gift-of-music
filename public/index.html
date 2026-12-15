@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Gift of Music — a personalized song, delivered by mail</title>
+<link rel="stylesheet" href="/style.css">
+<script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+<header class="site">
+  <img src="/assets/logo.png" alt="The Gift of Music logo">
+  <div class="brand">The Gift of Music</div>
+  <nav>
+    <a href="#create">Make a song</a>
+    <a href="#example">Hear an example</a>
+    <a href="/owner.html">My letters</a>
+  </nav>
+</header>
+<main>
+  <h1>A song made just for them — delivered in their very own mail.</h1>
+  <p class="lede">Tell us about a child you love, and we&rsquo;ll create a personalized song with their name, their favorite things, and everything that makes them special. It arrives as a real letter in the mailbox, with a code they scan to hear their song.</p>
+
+  <h2>See the moment</h2>
+  <div class="card">
+    <figure>
+      <video controls preload="metadata" src="/assets/ad.mp4" aria-label="A 52 second video showing a child receiving a Gift of Music letter, scanning the code, and hearing her song"></video>
+      <figcaption>See the moment a Gift of Music letter arrives (52 seconds)</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="example">Hear a real example</h2>
+  <div class="card">
+    <p><strong>Bonnie&rsquo;s Galaxy</strong> — made for Bonnie, 9, who loves space and planets.</p>
+    <audio controls preload="metadata" src="/assets/bonnie.mp3"></audio>
+    <p class="muted">Bonnie&rsquo;s choices:</p>
+    <div class="chips" id="bonnie-choices"></div>
+    <button class="btn secondary" id="like-bonnie" type="button">Make a song like this</button>
+  </div>
+
+  <h2 id="create">Make their song</h2>
+  <div class="card" id="step1">
+    <label class="f">Is the song for a boy or a girl?</label>
+    <div class="chips" data-group="gender" data-single="1">
+      <button type="button" class="chip" data-value="girl">Girl</button>
+      <button type="button" class="chip" data-value="boy">Boy</button>
+    </div>
+    <label class="f" for="childName">Child&rsquo;s first name</label>
+    <input type="text" id="childName" maxlength="60" autocomplete="off">
+    <label class="f" for="nickname">What do you call them? (nickname, optional)</label>
+    <input type="text" id="nickname" maxlength="60" autocomplete="off">
+    <label class="f">Age</label>
+    <div class="chips" data-group="age" data-single="1" id="age-chips"></div>
+    <label class="f">Hair color</label>
+    <div class="chips" data-group="hair" data-single="1">
+      <button type="button" class="chip" data-value="Brown">Brown</button>
+      <button type="button" class="chip" data-value="Black">Black</button>
+      <button type="button" class="chip" data-value="Blonde">Blonde</button>
+      <button type="button" class="chip" data-value="Golden">Golden</button>
+      <button type="button" class="chip" data-value="Red">Red</button>
+    </div>
+    <label class="f">Eye color</label>
+    <div class="chips" data-group="eyes" data-single="1">
+      <button type="button" class="chip" data-value="Brown">Brown</button>
+      <button type="button" class="chip" data-value="Blue">Blue</button>
+      <button type="button" class="chip" data-value="Green">Green</button>
+      <button type="button" class="chip" data-value="Hazel">Hazel</button>
+    </div>
+    <label class="f">Things they like (tap all that fit)</label>
+    <div class="chips" data-group="interests" id="interest-chips"></div>
+    <label class="f">Something special about them (tap all that fit)</label>
+    <div class="chips" data-group="special" id="special-chips"></div>
+    <label class="f" for="extraDetails">Anything else we should sing about? (optional)</label>
+    <textarea id="extraDetails" rows="2" maxlength="400"></textarea>
+    <label class="f">Music type</label>
+    <div class="chips" data-group="style" data-single="1">
+      <button type="button" class="chip pink" data-value="rock">Rock</button>
+      <button type="button" class="chip pink" data-value="pop">Pop</button>
+      <button type="button" class="chip pink" data-value="hip_hop">Hip Hop</button>
+      <button type="button" class="chip pink" data-value="punk_pop">Punk Pop</button>
+    </div>
+    <p class="err" id="gen-error" hidden></p>
+    <button class="btn" id="generate" type="button">Create their song</button>
+    <p class="muted" id="cap-note"></p>
+    <div id="unlock" hidden>
+      <label class="f" for="unlock-email">You&rsquo;ve used your free songs. Add your email to make more:</label>
+      <input type="email" id="unlock-email">
+      <button class="btn secondary small" id="unlock-btn" type="button">Unlock more songs</button>
+    </div>
+  </div>
+
+  <div class="card" id="step2" hidden>
+    <p class="spinner" id="generating-note">Your song is being generated&hellip;</p>
+    <div id="takes"></div>
+    <button class="btn secondary" id="regenerate" type="button" hidden>Regenerate</button>
+  </div>
+
+  <div class="card" id="step3" hidden>
+    <h3 style="color:var(--purple);margin-top:0">Your message &amp; where to mail it</h3>
+    <label class="f" for="senderName">Your name</label>
+    <input type="text" id="senderName" maxlength="60">
+    <label class="f" for="relationship">You are their&hellip;</label>
+    <input type="text" id="relationship" maxlength="40" placeholder="Grandma, Grandpa, Mom, Dad, Aunt&hellip;">
+    <label class="f" for="message">Message for the letter</label>
+    <textarea id="message" rows="3" maxlength="600"></textarea>
+    <label class="f" for="recipientName">Mail it to (name on the envelope)</label>
+    <input type="text" id="recipientName" maxlength="80">
+    <label class="f" for="street">Street address</label>
+    <input type="text" id="street" maxlength="120">
+    <label class="f" for="city">City</label>
+    <input type="text" id="city" maxlength="60">
+    <label class="f" for="state">State</label>
+    <input type="text" id="state" maxlength="40">
+    <label class="f" for="zip">ZIP code</label>
+    <input type="text" id="zip" maxlength="12">
+    <p class="price">Total: $19.99</p>
+    <p class="err" id="pay-error" hidden></p>
+    <button class="btn" id="pay" type="button">Continue to payment — $19.99</button>
+    <div id="checkout" style="margin-top:18px"></div>
+    <p class="muted">Payments run securely through Stripe. Your letter is printed and mailed once payment is complete.</p>
+  </div>
+
+  <div class="card">
+    <h3 style="color:var(--purple);margin-top:0">Already have a letter?</h3>
+    <p>Type the code printed on it to hear the song:</p>
+    <input type="text" id="code-entry" maxlength="7" placeholder="ABC-123" style="max-width:220px">
+    <button class="btn secondary small" id="code-go" type="button">Hear my song</button>
+  </div>
+</main>
+<footer class="site">The Gift of Music &middot; A personalized song, delivered by mail &middot; Songs are created with AI and sung by a generated voice.</footer>
+<script src="/app.js"></script>
+</body>
+</html>

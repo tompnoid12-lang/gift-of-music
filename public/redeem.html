@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your song — The Gift of Music</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site">
+  <img src="/assets/logo.png" alt="The Gift of Music logo">
+  <div class="brand">The Gift of Music</div>
+  <nav><a href="/">Make a song</a></nav>
+</header>
+<main>
+  <div class="card" id="found" hidden>
+    <h1 id="song-title">Your song</h1>
+    <audio controls autoplay id="player" style="margin:14px 0"></audio>
+    <p class="msg" id="song-message" style="white-space:pre-wrap;font-size:18px;line-height:1.55"></p>
+    <p class="muted" id="song-from"></p>
+    <details style="margin-top:16px">
+      <summary style="cursor:pointer;color:var(--purple);font-weight:bold">Sing along — the words</summary>
+      <p id="song-lines" style="white-space:pre-wrap;line-height:1.6"></p>
+    </details>
+  </div>
+  <div class="card" id="notfound" hidden>
+    <h1>We couldn&rsquo;t find that code</h1>
+    <p>Check the code printed on your letter and try again — it looks like <strong>ABC-123</strong>.</p>
+    <input type="text" id="retry" maxlength="7" placeholder="ABC-123" style="max-width:220px">
+    <button class="btn secondary small" id="retry-btn" type="button">Try again</button>
+  </div>
+  <p class="spinner" id="loading">Looking up your song&hellip;</p>
+</main>
+<footer class="site">The Gift of Music &middot; A personalized song, delivered by mail</footer>
+<script>
+const code = decodeURIComponent(window.location.pathname.split('/').pop() || '').toUpperCase();
+fetch(`/api/code/${encodeURIComponent(code)}`)
+  .then(async (res) => {
+    document.getElementById('loading').hidden = true;
+    if (!res.ok) { document.getElementById('notfound').hidden = false; return; }
+    const d = await res.json();
+    document.getElementById('song-title').textContent = d.title || 'Your song';
+    document.getElementById('player').src = d.audioUrl;
+    document.getElementById('song-message').textContent = d.message || '';
+    document.getElementById('song-from').textContent = d.senderName ? `With love, from ${d.senderName}${d.relationship ? ' (' + d.relationship + ')' : ''}` : '';
+    document.getElementById('song-lines').textContent = (d.lines || []).join('\n');
+    document.getElementById('found').hidden = false;
+  })
+  .catch(() => { document.getElementById('loading').hidden = true; document.getElementById('notfound').hidden = false; });
+document.getElementById('retry-btn').addEventListener('click', () => {
+  const v = document.getElementById('retry').value.trim().toUpperCase();
+  if (v) window.location.href = `/song/${encodeURIComponent(v)}`;
+});
+</script>
+</body>
+</html>

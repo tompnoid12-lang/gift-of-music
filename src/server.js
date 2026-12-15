@@ -1,0 +1,317 @@
+'use strict';
+const express = require('express');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const config = require('./config');
+const db = require('./db');
+const { buildSong } = require('./lyrics');
+const beatapi = require('./beatapi');
+const payments = require('./payments');
+const lob = require('./lob');
+
+const app = express();
+app.use(express.json({ limit: '256kb' }));
+
+// --- visitor session cookie -------------------------------------------------
+function sessionId(req, res) {
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)gom_sid=([A-Za-z0-9_-]+)/);
+  if (m) return m[1];
+  const id = crypto.randomBytes(18).toString('base64url');
+  res.setHeader('Set-Cookie', `gom_sid=${id}; Path=/; Max-Age=2592000; SameSite=Lax`);
+  return id;
+}
+
+// --- static -----------------------------------------------------------------
+app.use('/assets', express.static(path.join(__dirname, '..', 'assets'), { maxAge: '7d' }));
+app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
+
+// Generated takes (also what letter QR codes ultimately play).
+app.get('/takes/:takeId.mp3', (req, res) => {
+  const take = db.prepare('SELECT * FROM takes WHERE id = ?').get(parseInt(req.params.takeId, 10));
+  if (!take || !take.blob_path || !fs.existsSync(take.blob_path)) return res.status(404).send('Not found');
+  res.type('audio/mpeg').sendFile(take.blob_path);
+});
+
+// --- generation -------------------------------------------------------------
+function capState(sid) {
+  const unlocked = !!db.prepare('SELECT 1 FROM unlocks WHERE session_id = ?').get(sid);
+  // Failed generations never consume the allowance.
+  const used = db.prepare(
+    "SELECT COUNT(*) AS n FROM generations WHERE session_id = ? AND status != 'failed'").get(sid).n;
+  return { unlocked, used, freeLeft: Math.max(0, config.FREE_GENERATION_CAP - used) };
+}
+
+function publicGeneration(gen) {
+  return {
+    id: gen.id,
+    status: gen.status,
+    title: gen.title,
+    error: gen.status === 'failed' ? (gen.error || 'That generation did not finish') : null,
+    takes: (gen.takes || []).map((t) => ({
+      takeId: t.id, idx: t.idx, title: t.title, duration: t.duration,
+      audioUrl: `/takes/${t.id}.mp3`,
+    })),
+  };
+}
+
+app.post('/api/generate', async (req, res) => {
+  const sid = sessionId(req, res);
+  const b = req.body || {};
+  // Validation mirrors the tap-button flow: a name and a music type are required.
+  if (!b.childName || typeof b.childName !== 'string' || !b.childName.trim()) {
+    return res.status(400).json({ error: 'Please add the child\u2019s name.' });
+  }
+  if (!['rock', 'pop', 'hip_hop', 'punk_pop'].includes(b.style)) {
+    return res.status(400).json({ error: 'Please pick a music type: Rock, Pop, Hip Hop, or Punk Pop.' });
+  }
+  const cap = capState(sid);
+  if (!cap.unlocked && cap.freeLeft <= 0) {
+    return res.status(402).json({ error: 'email_required', freeLeft: 0 });
+  }
+  const brief = {
+    childName: String(b.childName).slice(0, 60),
+    nickname: String(b.nickname || '').slice(0, 60),
+    gender: b.gender === 'boy' ? 'boy' : 'girl',
+    childAge: Number.isFinite(+b.childAge) ? Math.min(17, Math.max(0, +b.childAge)) : null,
+    hairColor: String(b.hairColor || '').slice(0, 40),
+    eyeColor: String(b.eyeColor || '').slice(0, 40),
+    interests: Array.isArray(b.interests) ? b.interests.slice(0, 12).map((s) => String(s).slice(0, 40)) : [],
+    special: Array.isArray(b.special) ? b.special.slice(0, 12).map((s) => String(s).slice(0, 40)) : [],
+    extraDetails: String(b.extraDetails || '').slice(0, 400),
+    style: b.style,
+  };
+  const song = buildSong(brief);
+  const now = Date.now();
+  const info = db.prepare(
+    `INSERT INTO generations (session_id, status, brief_json, title, style, lyrics, created_at, updated_at)
+     VALUES (?, 'generating', ?, ?, ?, ?, ?, ?)`)
+    .run(sid, JSON.stringify(brief), song.title, brief.style, song.lyrics, now, now);
+  const genId = Number(info.lastInsertRowid);
+  try {
+    await beatapi.submitGeneration(genId, song);
+  } catch (e) {
+    db.prepare("UPDATE generations SET status = 'failed', error = ?, updated_at = ? WHERE id = ?")
+      .run('The song service is unavailable right now', Date.now(), genId);
+    return res.status(502).json({ error: 'The song service is unavailable right now. Please try again.', generationId: genId });
+  }
+  res.json({ generationId: genId, status: 'generating', freeLeft: capState(sid).freeLeft });
+});
+
+app.get('/api/generation/:id', async (req, res) => {
+  const sid = sessionId(req, res);
+  let gen = beatapi.getGeneration(parseInt(req.params.id, 10));
+  if (!gen) return res.status(404).json({ error: 'Generation not found' });
+  // Poll-on-read: a finished BeatAPI task completes here even if the
+  // background sweep has not run yet (the self-healing path).
+  if (gen.status === 'generating') gen = await beatapi.pollGeneration(gen);
+  res.json({ ...publicGeneration(gen), freeLeft: capState(sid).freeLeft });
+});
+
+app.post('/api/unlock', (req, res) => {
+  const sid = sessionId(req, res);
+  const email = String((req.body || {}).email || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email.' });
+  db.prepare('INSERT OR REPLACE INTO unlocks (session_id, email, created_at) VALUES (?, ?, ?)')
+    .run(sid, email, Date.now());
+  res.json({ ok: true });
+});
+
+// --- checkout ---------------------------------------------------------------
+app.post('/api/checkout', async (req, res) => {
+  const sid = sessionId(req, res);
+  const b = req.body || {};
+  const gen = beatapi.getGeneration(parseInt(b.generationId, 10));
+  if (!gen || gen.status !== 'ready') return res.status(400).json({ error: 'That song is not ready yet.' });
+  const take = (gen.takes || []).find((t) => t.id === parseInt(b.takeId, 10));
+  if (!take) return res.status(400).json({ error: 'Please choose one of the finished songs.' });
+  for (const f of ['message', 'recipientName', 'street', 'city', 'state', 'zip']) {
+    if (!b[f] || !String(b[f]).trim()) return res.status(400).json({ error: `Missing ${f}.` });
+  }
+  const brief = JSON.parse(gen.brief_json);
+  const payload = {
+    ...brief,
+    songTitle: gen.title,
+    lines: gen.lyrics ? gen.lyrics.split('\n').filter((l) => l && !l.startsWith('[')) : [],
+    message: String(b.message).slice(0, 600),
+    senderName: String(b.senderName || '').slice(0, 60),
+    relationship: String(b.relationship || '').slice(0, 40),
+    recipientName: String(b.recipientName).slice(0, 80),
+    street: String(b.street).slice(0, 120),
+    city: String(b.city).slice(0, 60),
+    state: String(b.state).slice(0, 40),
+    zip: String(b.zip).slice(0, 12),
+  };
+  const info = db.prepare(
+    `INSERT INTO checkout_attempts (session_id, generation_id, take_id, payload_json, created_at)
+     VALUES (?, ?, ?, ?, ?)`)
+    .run(sid, gen.id, take.id, JSON.stringify(payload), Date.now());
+  const attemptId = Number(info.lastInsertRowid);
+  try {
+    const session = await payments.createCheckoutSession({ id: attemptId });
+    db.prepare("UPDATE checkout_attempts SET stripe_session_id = ?, status = 'ready' WHERE id = ?")
+      .run(session.id, attemptId);
+    res.json({
+      attemptId, clientSecret: session.client_secret,
+      publishableKey: config.STRIPE_PUBLISHABLE_KEY,
+    });
+  } catch (e) {
+    db.prepare("UPDATE checkout_attempts SET status = 'failed' WHERE id = ?").run(attemptId);
+    res.status(502).json({ error: 'Payments are unavailable right now. Please try again.' });
+  }
+});
+
+// --- order creation (only after verified payment) ---------------------------
+function makeCode() {
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const alnum = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let code;
+  do {
+    code = Array.from({ length: 3 }, () => letters[crypto.randomInt(letters.length)]).join('')
+      + '-' + Array.from({ length: 3 }, () => alnum[crypto.randomInt(alnum.length)]).join('');
+  } while (db.prepare('SELECT 1 FROM orders WHERE code = ?').get(code));
+  return code;
+}
+
+async function createOrderFromAttempt(attempt) {
+  const existing = db.prepare('SELECT * FROM orders WHERE stripe_session_id = ?').get(attempt.stripe_session_id);
+  if (existing) return existing;
+  const payload = JSON.parse(attempt.payload_json);
+  const code = makeCode();
+  const now = Date.now();
+  const info = db.prepare(
+    `INSERT INTO orders (code, generation_id, take_id, stripe_session_id, price_cents, payload_json, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(code, attempt.generation_id, attempt.take_id, attempt.stripe_session_id,
+      config.PRICE_CENTS, attempt.payload_json, now, now);
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(Number(info.lastInsertRowid));
+  db.prepare("UPDATE checkout_attempts SET status = 'paid', order_id = ? WHERE id = ?").run(order.id, attempt.id);
+  // Fire-and-forget: the letter is created with Lob right away; failures are
+  // recorded on the order and can be retried from the owner view.
+  mailOrder(order).catch(() => {});
+  return order;
+}
+
+async function mailOrder(order) {
+  const payload = JSON.parse(order.payload_json);
+  try {
+    const letter = await lob.createLetter(order, payload);
+    db.prepare(`UPDATE orders SET lob_letter_id = ?, lob_status = 'created',
+      lob_expected_delivery = ?, lob_url = ?, status = 'printing', updated_at = ? WHERE id = ?`)
+      .run(letter.id, letter.expected_delivery_date || null, letter.url || null, Date.now(), order.id);
+  } catch (e) {
+    db.prepare("UPDATE orders SET lob_status = 'failed', updated_at = ? WHERE id = ?")
+      .run(Date.now(), order.id);
+    throw e;
+  }
+}
+
+async function verifyAndPlaceOrder(sessionId) {
+  const attempt = db.prepare('SELECT * FROM checkout_attempts WHERE stripe_session_id = ?').get(sessionId);
+  if (!attempt) return null;
+  if (attempt.order_id) return db.prepare('SELECT * FROM orders WHERE id = ?').get(attempt.order_id);
+  const session = await payments.retrieveSession(sessionId);
+  if (!payments.isVerifiedPaid(session)) return null; // unpaid or wrong amount: no order, ever
+  return createOrderFromAttempt(attempt);
+}
+
+app.get('/order/return', async (req, res) => {
+  const sessionIdParam = String(req.query.session_id || '');
+  if (!sessionIdParam) return res.redirect('/');
+  try {
+    const order = await verifyAndPlaceOrder(sessionIdParam);
+    if (order) return res.redirect(`/thanks.html?code=${encodeURIComponent(order.code)}`);
+  } catch (_) { /* fall through to the pending page */ }
+  res.redirect(`/thanks.html?pending=1&session_id=${encodeURIComponent(sessionIdParam)}`);
+});
+
+app.get('/api/checkout/verify', async (req, res) => {
+  try {
+    const order = await verifyAndPlaceOrder(String(req.query.session_id || ''));
+    if (order) return res.json({ status: 'paid', code: order.code });
+    res.json({ status: 'verifying' });
+  } catch (e) {
+    res.status(502).json({ status: 'error', error: 'Verification is unavailable right now.' });
+  }
+});
+
+// --- redemption (the QR code flow) ------------------------------------------
+app.get('/song/:code', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'redeem.html'));
+});
+
+app.get('/api/code/:code', (req, res) => {
+  const order = db.prepare('SELECT * FROM orders WHERE code = ?').get(String(req.params.code).toUpperCase());
+  if (!order) return res.status(404).json({ error: 'not_found' });
+  const payload = JSON.parse(order.payload_json);
+  res.json({
+    code: order.code,
+    title: payload.songTitle,
+    message: payload.message,
+    senderName: payload.senderName,
+    relationship: payload.relationship,
+    childName: payload.childName,
+    lines: payload.lines || [],
+    audioUrl: `/takes/${order.take_id}.mp3`,
+  });
+});
+
+// --- owner: My letters --------------------------------------------------------
+function ownerAuth(req, res, next) {
+  if (!config.OWNER_TOKEN) return res.status(503).json({ error: 'OWNER_TOKEN is not configured on the server.' });
+  if (req.headers['x-owner-token'] !== config.OWNER_TOKEN) return res.status(401).json({ error: 'Wrong owner key.' });
+  next();
+}
+
+async function refreshOrderMailing(order) {
+  if (!order.lob_letter_id || order.status === 'delivered') return order;
+  try {
+    const letter = await lob.fetchLetter(order.lob_letter_id);
+    const mapped = lob.mapLobStatus(letter);
+    db.prepare('UPDATE orders SET lob_status = ?, lob_expected_delivery = ?, status = ?, updated_at = ? WHERE id = ?')
+      .run(mapped, letter.expected_delivery_date || order.lob_expected_delivery, mapped, Date.now(), order.id);
+    return db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id);
+  } catch (_) {
+    return order; // tracking refresh is best-effort on read
+  }
+}
+
+app.get('/api/owner/orders', ownerAuth, async (req, res) => {
+  let orders = db.prepare('SELECT * FROM orders ORDER BY id DESC').all();
+  orders = await Promise.all(orders.map(refreshOrderMailing));
+  res.json({
+    orders: orders.map((o) => {
+      const p = JSON.parse(o.payload_json);
+      return {
+        id: o.id, code: o.code, title: p.songTitle, childName: p.childName,
+        recipientName: p.recipientName, city: p.city, state: p.state,
+        priceCents: o.price_cents, status: o.status,
+        lobLetterId: o.lob_letter_id, lobStatus: o.lob_status,
+        lobExpectedDelivery: o.lob_expected_delivery, lobUrl: o.lob_url,
+        createdAt: o.created_at,
+      };
+    }),
+  });
+});
+
+app.post('/api/owner/orders/:id/retry-letter', ownerAuth, async (req, res) => {
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(parseInt(req.params.id, 10));
+  if (!order) return res.status(404).json({ error: 'Order not found' });
+  if (order.lob_letter_id) return res.json({ ok: true, note: 'Letter already created' });
+  try {
+    await mailOrder(order);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(502).json({ error: e.message });
+  }
+});
+
+// --- health + boot ------------------------------------------------------------
+app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+setInterval(() => { beatapi.sweepStuck().catch(() => {}); }, 30 * 1000).unref();
+
+app.listen(config.PORT, () => {
+  console.log(`The Gift of Music listening on :${config.PORT}`);
+  if (!config.PUBLIC_BASE_URL) console.warn('WARNING: PUBLIC_BASE_URL is not set — Stripe return URLs and letter QR codes need it.');
+});

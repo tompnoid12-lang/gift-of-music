@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My letters — The Gift of Music</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site">
+  <img src="/assets/logo.png" alt="The Gift of Music logo">
+  <div class="brand">The Gift of Music</div>
+  <nav><a href="/">Store home</a></nav>
+</header>
+<main>
+  <h1>My letters</h1>
+  <div class="card" id="login">
+    <label class="f" for="token">Owner key</label>
+    <input type="text" id="token" autocomplete="off">
+    <p class="err" id="login-err" hidden></p>
+    <button class="btn" id="login-btn" type="button">See my letters</button>
+  </div>
+  <div class="card" id="orders-card" hidden>
+    <table class="orders">
+      <thead><tr><th>Code</th><th>Song</th><th>For</th><th>Mail to</th><th>Status</th><th>Expected</th><th></th></tr></thead>
+      <tbody id="orders-body"></tbody>
+    </table>
+    <p class="muted" id="orders-empty" hidden>No orders yet.</p>
+  </div>
+</main>
+<footer class="site">The Gift of Music — owner view</footer>
+<script>
+const STATUS_LABEL = { song_ready: 'Song ready', printing: 'Printing', mailed: 'In the mail', delivered: 'Delivered' };
+async function load() {
+  const token = document.getElementById('token').value.trim() || localStorage.getItem('gom_owner') || '';
+  const res = await fetch('/api/owner/orders', { headers: { 'x-owner-token': token } });
+  if (!res.ok) {
+    document.getElementById('login').hidden = false;
+    const e = document.getElementById('login-err'); e.textContent = 'That key did not work.'; e.hidden = false;
+    return;
+  }
+  localStorage.setItem('gom_owner', token);
+  document.getElementById('login').hidden = true;
+  const d = await res.json();
+  document.getElementById('orders-card').hidden = false;
+  document.getElementById('orders-empty').hidden = d.orders.length > 0;
+  document.getElementById('orders-body').innerHTML = d.orders.map((o) => `<tr>
+    <td><strong>${o.code}</strong></td><td>${o.title || ''}</td><td>${o.childName || ''}</td>
+    <td>${o.recipientName || ''}, ${o.city || ''} ${o.state || ''}</td>
+    <td>${STATUS_LABEL[o.status] || o.status}${o.lobStatus === 'failed' ? ' — <span class="err">letter failed</span>' : ''}</td>
+    <td>${o.lobExpectedDelivery || ''}</td>
+    <td>${o.lobUrl ? `<a href="${o.lobUrl}" target="_blank" rel="noopener">Proof</a>` : ''} ${!o.lobLetterId ? `<button class="btn secondary small retry" data-id="${o.id}" type="button">Retry letter</button>` : ''}</td>
+  </tr>`).join('');
+  document.querySelectorAll('.retry').forEach((b) => b.addEventListener('click', async () => {
+    await fetch(`/api/owner/orders/${b.dataset.id}/retry-letter`, { method: 'POST', headers: { 'x-owner-token': token } });
+    load();
+  }));
+}
+document.getElementById('login-btn').addEventListener('click', load);
+if (localStorage.getItem('gom_owner')) { document.getElementById('token').value = localStorage.getItem('gom_owner'); load(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thank you — The Gift of Music</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site">
+  <img src="/assets/logo.png" alt="The Gift of Music logo">
+  <div class="brand">The Gift of Music</div>
+  <nav><a href="/">Make another song</a></nav>
+</header>
+<main>
+  <div class="card" id="done" hidden>
+    <h1>It&rsquo;s on its way!</h1>
+    <p style="font-size:18px">Your letter is being prepared. The code printed on it is:</p>
+    <p class="code-big" id="the-code"></p>
+    <p>When the letter arrives, scan the code (or type it on our home page) to hear the song. Letters are printed and mailed with USPS First Class — please allow 5–7 business days.</p>
+  </div>
+  <div class="card" id="pending" hidden>
+    <h1>One moment&hellip;</h1>
+    <p class="spinner">We&rsquo;re confirming your payment. This page will update itself.</p>
+  </div>
+</main>
+<footer class="site">The Gift of Music &middot; A personalized song, delivered by mail</footer>
+<script>
+const q = new URLSearchParams(window.location.search);
+const code = q.get('code');
+if (code) {
+  document.getElementById('the-code').textContent = code;
+  document.getElementById('done').hidden = false;
+} else {
+  document.getElementById('pending').hidden = false;
+  const sid = q.get('session_id');
+  let tries = 0;
+  const timer = setInterval(async () => {
+    tries++;
+    try {
+      const res = await fetch(`/api/checkout/verify?session_id=${encodeURIComponent(sid || '')}`);
+      const d = await res.json();
+      if (d.status === 'paid') { clearInterval(timer); window.location.href = `/thanks.html?code=${encodeURIComponent(d.code)}`; }
+    } catch (_) {}
+    if (tries > 15) clearInterval(timer);
+  }, 3000);
+}
+</script>
+</body>
+</html>

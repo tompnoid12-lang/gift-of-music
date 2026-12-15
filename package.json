@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.21.2","qrcode":"^1.5.4","stripe":"^17.5.0"},"description":"The Gift of Music — personalized song letters (standalone public hosting build)","engines":{"node":">=22"},"main":"src/server.js","name":"gift-of-music","private":true,"scripts":{"start":"node src/server.js"},"type":"commonjs","version":"1.0.0"}

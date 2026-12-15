@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: gift-of-music
+    env: docker
+    plan: starter
+    healthCheckPath: /healthz
+    disk:
+      name: gift-of-music-data
+      mountPath: /app/data
+      sizeGB: 5
+    envVars:
+      - key: PUBLIC_BASE_URL
+        value: https://sendgiftofmusic.com
+      - key: STRIPE_PRICE_ID
+        value: price_1UmxyrHwm3T6HAJXbqYKx0k7
+      # Everything below is a SECRET. Do not put real values in this file.
+      # Enter them in the Render dashboard: Service -> Environment.
+      - key: BEATAPI_API_KEY
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: LOB_API_KEY
+        sync: false
+      - key: OWNER_TOKEN
+        sync: false
+      - key: RETURN_STREET
+        sync: false
+      - key: RETURN_CITY
+        sync: false
+      - key: RETURN_STATE
+        sync: false
+      - key: RETURN_ZIP
+        sync: false
