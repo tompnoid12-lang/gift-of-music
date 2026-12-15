@@ -26,23 +26,37 @@ function esc(s) {
 function letterHtml(order, payload) {
   const url = `${config.PUBLIC_BASE_URL}/song/${order.code}`;
   const qr = qrRunLengthSvg(url);
+  // Sender signature, formatted exactly like the song page (redeem.html):
+  // "With love, from {senderName} ({relationship})" — relationship optional,
+  // and the whole line is omitted when no sender name was given.
+  const sender = String(payload.senderName || '').trim();
+  const fromLine = sender
+    ? `<div class="from">With love, from ${esc(sender)}${payload.relationship ? ` (${esc(payload.relationship)})` : ''}</div>`
+    : '';
+  // Lob overlays its address block (sender, recipient, barcode) across
+  // roughly the top 3.3in of the page, so ALL letter content is pushed below
+  // it: body margin 0 and the wrapper reserves the top 3.6in.
   const html = `<html><head><meta charset="utf-8"><style>
-body{font-family:Georgia,serif;color:#2b2150;margin:60px 64px}
+body{font-family:Georgia,serif;color:#2b2150;margin:0}
+.wrap{padding:3.6in .75in 0}
 h1{color:#4026a1;font-size:26px;margin:0 0 4px}
 .sub{color:#d55995;font-size:14px;letter-spacing:2px;text-transform:uppercase}
-.msg{font-size:16px;line-height:1.55;margin:26px 0;white-space:pre-wrap}
+.msg{font-size:16px;line-height:1.55;margin:26px 0 12px;white-space:pre-wrap}
+.from{font-size:16px;margin:0 0 26px}
 .song{font-size:15px;font-style:italic;color:#4026a1}
 .qr{margin-top:30px;text-align:center}
 .code{font-size:20px;letter-spacing:3px;text-align:center;margin-top:8px}
 .small{font-size:12px;color:#666;text-align:center}
 </style></head><body>
+<div class="wrap">
 <div class="sub">The Gift of Music</div>
 <h1>For ${esc(payload.recipientName || payload.childName)}</h1>
 <div class="msg">${esc(payload.message)}</div>
-<div class="song">&ldquo;${esc(payload.songTitle || 'Your song')}&rdquo; was made just for you.</div>
+${fromLine}<div class="song">&ldquo;${esc(payload.songTitle || 'Your song')}&rdquo; was made just for you.</div>
 <div class="qr">${qr}</div>
 <div class="code">${esc(order.code)}</div>
 <p class="small">Scan the code with a phone camera to hear the song,<br>or type the code at ${esc(config.PUBLIC_BASE_URL.replace(/^https?:\/\//, ''))}</p>
+</div>
 </body></html>`;
   if (html.length >= 10000) throw new Error(`Letter HTML too long: ${html.length}`);
   return html;

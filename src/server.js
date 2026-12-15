@@ -342,6 +342,39 @@ app.post('/api/owner/orders/:id/retry-letter', ownerAuth, async (req, res) => {
   }
 });
 
+// Owner-only: mail one physical proof letter to the return address so the
+// printed layout can be checked in person (~$1.22 of Lob credit per proof).
+// The payload is clearly sample data; it is NOT recorded as an order.
+app.post('/api/owner/proof-letter', ownerAuth, async (req, res) => {
+  if (!config.RETURN_STREET || !config.RETURN_CITY || !config.RETURN_STATE || !config.RETURN_ZIP) {
+    return res.status(400).json({ error: 'The return address is not configured on the server, so there is nowhere to mail the proof.' });
+  }
+  const payload = {
+    recipientName: 'Bon Bon (proof)',
+    childName: 'Bon Bon (proof)',
+    message: 'This is a proof of a Gift of Music letter. The heading, this message, the sender line, the song line and the code below should all sit well clear of the address block printed at the top of the page.',
+    senderName: 'Dad (proof)',
+    relationship: '',
+    songTitle: 'Proof Song',
+    street: config.RETURN_STREET,
+    city: config.RETURN_CITY,
+    state: config.RETURN_STATE,
+    zip: config.RETURN_ZIP,
+  };
+  try {
+    const letter = await lob.createLetter({ code: 'PROOF-1' }, payload);
+    res.json({
+      ok: true,
+      letterId: letter.id,
+      status: lob.mapLobStatus(letter),
+      expectedDelivery: letter.expected_delivery_date || null,
+      url: letter.url || null,
+    });
+  } catch (e) {
+    res.status(502).json({ error: e.message });
+  }
+});
+
 // --- owner: stats + credit countdowns -----------------------------------------
 // Accepts the owner key OR the stats-only token, via header or ?token=.
 function statsAuth(req, res, next) {

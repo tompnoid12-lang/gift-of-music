@@ -31,6 +31,12 @@
     <p id="stats-credits" style="margin-bottom:0"></p>
     <p class="muted" style="margin-bottom:0">Credit balances are estimates, counted down from the last known balance.</p>
   </div>
+  <div class="card" id="proof-card" hidden>
+    <h2 style="margin-top:0">Letter proof</h2>
+    <p class="muted">Mail yourself one physical proof letter, addressed to the return address, to check the printed layout in person. Uses about $1.22 of Lob credit.</p>
+    <button class="btn" id="proof-btn" type="button">Mail myself a proof letter</button>
+    <p id="proof-result" style="margin-bottom:0"></p>
+  </div>
   <div class="card" id="orders-card" hidden>
     <table class="orders">
       <thead><tr><th>Code</th><th>Song</th><th>For</th><th>Mail to</th><th>Status</th><th>Expected</th><th></th></tr></thead>
@@ -80,7 +86,23 @@ async function load() {
     await fetch(`/api/owner/orders/${b.dataset.id}/retry-letter`, { method: 'POST', headers: { 'x-owner-token': token } });
     load();
   }));
+  document.getElementById('proof-card').hidden = false;
 }
+document.getElementById('proof-btn').addEventListener('click', async () => {
+  const token = document.getElementById('token').value.trim() || localStorage.getItem('gom_owner') || '';
+  const out = document.getElementById('proof-result');
+  if (!confirm('Mail one proof letter to the return address? This uses about $1.22 of Lob credit.')) return;
+  out.textContent = 'Sending…';
+  try {
+    const r = await fetch('/api/owner/proof-letter', { method: 'POST', headers: { 'x-owner-token': token } });
+    const d = await r.json();
+    out.textContent = r.ok
+      ? `Proof letter created (${d.letterId}) — status: ${d.status}${d.expectedDelivery ? ', expected delivery ' + d.expectedDelivery : ''}.`
+      : `Could not create the proof letter: ${d.error || 'unknown error'}`;
+  } catch (_) {
+    out.textContent = 'Could not create the proof letter: network error.';
+  }
+});
 document.getElementById('login-btn').addEventListener('click', load);
 if (localStorage.getItem('gom_owner')) { document.getElementById('token').value = localStorage.getItem('gom_owner'); load(); }
 </script>
