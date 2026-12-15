@@ -73,7 +73,7 @@ app.post('/api/generate', async (req, res) => {
     childName: String(b.childName).slice(0, 60),
     nickname: String(b.nickname || '').slice(0, 60),
     gender: b.gender === 'boy' ? 'boy' : 'girl',
-    childAge: Number.isFinite(+b.childAge) ? Math.min(17, Math.max(0, +b.childAge)) : null,
+    childAge: Number.isFinite(+b.childAge) ? Math.min(18, Math.max(0, +b.childAge)) : null,
     hairColor: String(b.hairColor || '').slice(0, 40),
     eyeColor: String(b.eyeColor || '').slice(0, 40),
     interests: Array.isArray(b.interests) ? b.interests.slice(0, 12).map((s) => String(s).slice(0, 40)) : [],

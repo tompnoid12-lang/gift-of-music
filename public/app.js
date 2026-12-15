@@ -8,7 +8,7 @@ const BONNIE = { gender: 'girl', name: 'Bonnie', age: 9, hair: 'Golden', eyes: '
 function chipHtml(values) { return values.map((v) => `<button type="button" class="chip" data-value="${v}">${v}</button>`).join(''); }
 $('#interest-chips').innerHTML = chipHtml(INTERESTS);
 $('#special-chips').innerHTML = chipHtml(SPECIAL);
-$('#age-chips').innerHTML = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((a) => `<button type="button" class="chip" data-value="${a}">${a}</button>`).join('');
+$('#age-chips').innerHTML = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((a) => `<button type="button" class="chip" data-value="${a}">${a}</button>`).join('');
 $('#bonnie-choices').innerHTML = ['Girl', 'Age 9', 'Golden hair', 'Space and planets', 'Two little sisters', 'Dreams of a puppy', 'Big bright smile', 'Heart of the home', 'Pop']
   .map((v) => `<span class="chip" aria-pressed="true">${v}</span>`).join('');
 
