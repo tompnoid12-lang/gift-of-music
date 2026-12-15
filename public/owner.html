@@ -22,6 +22,15 @@
     <p class="err" id="login-err" hidden></p>
     <button class="btn" id="login-btn" type="button">See my letters</button>
   </div>
+  <div class="card" id="stats-card" hidden>
+    <h2 style="margin-top:0">Daily numbers</h2>
+    <table class="orders">
+      <thead><tr><th></th><th>Visits</th><th>Songs made</th><th>Orders</th><th>Revenue</th></tr></thead>
+      <tbody id="stats-body"></tbody>
+    </table>
+    <p id="stats-credits" style="margin-bottom:0"></p>
+    <p class="muted" style="margin-bottom:0">Credit balances are estimates, counted down from the last known balance.</p>
+  </div>
   <div class="card" id="orders-card" hidden>
     <table class="orders">
       <thead><tr><th>Code</th><th>Song</th><th>For</th><th>Mail to</th><th>Status</th><th>Expected</th><th></th></tr></thead>
@@ -43,6 +52,20 @@ async function load() {
   }
   localStorage.setItem('gom_owner', token);
   document.getElementById('login').hidden = true;
+  try {
+    const sres = await fetch('/api/owner/stats', { headers: { 'x-owner-token': token } });
+    if (sres.ok) {
+      const s = await sres.json();
+      const money = (n) => '$' + n.toFixed(2);
+      const row = (label, d) => `<tr><td><strong>${label}</strong></td><td>${d.visits}</td><td>${d.generations}</td><td>${d.orders}</td><td>${money(d.revenue)}</td></tr>`;
+      document.getElementById('stats-body').innerHTML =
+        row('Today', s.today) + row('Yesterday', s.yesterday) + row('All time', s.allTime);
+      document.getElementById('stats-credits').innerHTML =
+        `<strong>Lob credit (est.):</strong> ${money(s.credits.lob.estimatedBalance)} — about ${s.credits.lob.approxLettersLeft} letters left (${s.credits.lob.lettersMailed} mailed)<br>` +
+        `<strong>Song credit (est.):</strong> ${money(s.credits.beatapi.estimatedBalance)} — about ${s.credits.beatapi.approxGenerationsLeft} songs left`;
+      document.getElementById('stats-card').hidden = false;
+    }
+  } catch (_) { /* stats are a bonus; the letters list below still loads */ }
   const d = await res.json();
   document.getElementById('orders-card').hidden = false;
   document.getElementById('orders-empty').hidden = d.orders.length > 0;

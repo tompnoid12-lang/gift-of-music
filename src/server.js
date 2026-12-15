@@ -37,6 +37,27 @@ app.get('/pixel.js', (req, res) => {
   );
 });
 
+// --- day bucketing (owner's timezone, so "today" matches his clock) ---------
+const dayFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: config.STATS_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+function dayKey(ts) { return dayFmt.format(new Date(ts)); } // YYYY-MM-DD
+function prevDayKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return dayKey(Date.UTC(y, m - 1, d, 12) - 86400000);
+}
+
+// --- visit counting: homepage loads only (not assets, not API) ---------------
+app.use((req, res, next) => {
+  if (req.method === 'GET' && (req.path === '/' || req.path === '/index.html')) {
+    try {
+      db.prepare(`INSERT INTO pageviews (day, count) VALUES (?, 1)
+                  ON CONFLICT(day) DO UPDATE SET count = count + 1`).run(dayKey(Date.now()));
+    } catch (_) { /* a counter must never break the storefront */ }
+  }
+  next();
+});
+
 // --- static -----------------------------------------------------------------
 app.use('/assets', express.static(path.join(__dirname, '..', 'assets'), { maxAge: '7d' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
@@ -320,6 +341,85 @@ app.post('/api/owner/orders/:id/retry-letter', ownerAuth, async (req, res) => {
     res.status(502).json({ error: e.message });
   }
 });
+
+// --- owner: stats + credit countdowns -----------------------------------------
+// Accepts the owner key OR the stats-only token, via header or ?token=.
+function statsAuth(req, res, next) {
+  const provided = req.headers['x-owner-token'] || req.query.token || '';
+  const ok = (config.OWNER_TOKEN && provided === config.OWNER_TOKEN)
+    || (config.STATS_TOKEN && provided === config.STATS_TOKEN);
+  if (!config.OWNER_TOKEN && !config.STATS_TOKEN) {
+    return res.status(503).json({ error: 'No owner/stats token is configured on the server.' });
+  }
+  if (!ok) return res.status(401).json({ error: 'Wrong owner key.' });
+  next();
+}
+
+function computeStats() {
+  const today = dayKey(Date.now());
+  const yesterday = prevDayKey(today);
+  const blank = () => ({ visits: 0, generations: 0, orders: 0, revenue: 0 });
+  const days = { [today]: { date: today, ...blank() }, [yesterday]: { date: yesterday, ...blank() } };
+  const allTime = blank();
+  const bucket = (key) => days[key] || null;
+
+  for (const r of db.prepare('SELECT day, count FROM pageviews').all()) {
+    allTime.visits += r.count;
+    const b = bucket(r.day); if (b) b.visits += r.count;
+  }
+  // A generation counts once it actually went to BeatAPI: submitGeneration
+  // sets task_id only after BeatAPI accepts the task (failed submits leave
+  // it NULL), and each row is exactly one $0.10 generation call.
+  let generationsSinceAsOf = 0;
+  for (const r of db.prepare('SELECT created_at FROM generations WHERE task_id IS NOT NULL').all()) {
+    const key = dayKey(r.created_at);
+    allTime.generations += 1;
+    const b = bucket(key); if (b) b.generations += 1;
+    if (key >= config.BEATAPI_CREDIT_AS_OF) generationsSinceAsOf += 1;
+  }
+  // Orders exist only after verified payment, so every row is a paid order.
+  let lettersMailed = 0;
+  for (const r of db.prepare('SELECT created_at, price_cents, lob_letter_id FROM orders').all()) {
+    const key = dayKey(r.created_at);
+    const dollars = r.price_cents / 100;
+    allTime.orders += 1; allTime.revenue += dollars;
+    const b = bucket(key); if (b) { b.orders += 1; b.revenue += dollars; }
+    if (r.lob_letter_id) lettersMailed += 1;
+  }
+  const money = (n) => Math.round(n * 100) / 100;
+  for (const d of [...Object.values(days), allTime]) d.revenue = money(d.revenue);
+
+  const lobBalance = money(config.LOB_CREDIT_START - config.LOB_LETTER_COST * lettersMailed);
+  const beatBalance = money(config.BEATAPI_CREDIT_START
+    - config.BEATAPI_GENERATION_COST * generationsSinceAsOf);
+  return {
+    generatedAt: Date.now(),
+    timezone: config.STATS_TIMEZONE,
+    today: days[today],
+    yesterday: days[yesterday],
+    allTime,
+    credits: {
+      note: 'Balances are estimates counted down from the starting figures below; update the start values in the host env when credits are topped up.',
+      lob: {
+        startBalance: config.LOB_CREDIT_START,
+        costPerLetter: config.LOB_LETTER_COST,
+        lettersMailed,
+        estimatedBalance: lobBalance,
+        approxLettersLeft: Math.max(0, Math.floor(lobBalance / config.LOB_LETTER_COST)),
+      },
+      beatapi: {
+        startBalance: config.BEATAPI_CREDIT_START,
+        asOf: config.BEATAPI_CREDIT_AS_OF,
+        costPerGeneration: config.BEATAPI_GENERATION_COST,
+        generationsSinceAsOf,
+        estimatedBalance: beatBalance,
+        approxGenerationsLeft: Math.max(0, Math.floor(beatBalance / config.BEATAPI_GENERATION_COST)),
+      },
+    },
+  };
+}
+
+app.get('/api/owner/stats', statsAuth, (req, res) => res.json(computeStats()));
 
 // --- health + boot ------------------------------------------------------------
 app.get('/healthz', (req, res) => res.json({ ok: true }));

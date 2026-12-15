@@ -5,6 +5,11 @@ const path = require('path');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 
+function numOr(v, fallback) {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 module.exports = {
   PORT: parseInt(process.env.PORT || '3000', 10),
   DATA_DIR,
@@ -32,6 +37,25 @@ module.exports = {
 
   // Shared secret the owner types on the "My letters" page to see orders.
   OWNER_TOKEN: process.env.OWNER_TOKEN || '',
+
+  // Optional second secret that can read /api/owner/stats (e.g. for a daily
+  // report job) without being the full owner key. OWNER_TOKEN also works.
+  STATS_TOKEN: process.env.STATS_TOKEN || '',
+
+  // --- Stats / credit tracking ------------------------------------------------
+  // Days are bucketed in the owner's timezone so "today" matches his clock.
+  STATS_TIMEZONE: 'America/New_York',
+  // Lob prepaid credits: balance when tracking started, minus the per-letter
+  // cost for every letter actually created. ESTIMATE — set LOB_CREDIT_START
+  // to the real balance whenever credits are topped up.
+  LOB_CREDIT_START: numOr(process.env.LOB_CREDIT_START, 20.00),
+  LOB_LETTER_COST: 1.22,
+  // BeatAPI credits: balance as of BEATAPI_CREDIT_AS_OF (YYYY-MM-DD), minus
+  // the per-generation cost for every generation submitted since that date.
+  // ESTIMATE — update both values whenever credits are topped up.
+  BEATAPI_CREDIT_START: numOr(process.env.BEATAPI_CREDIT_START, 30.60),
+  BEATAPI_CREDIT_AS_OF: process.env.BEATAPI_CREDIT_AS_OF || '2026-12-15',
+  BEATAPI_GENERATION_COST: 0.10,
 
   // Optional Meta pixel/dataset ID for ad measurement. Empty = pixel off.
   META_PIXEL_ID: (process.env.META_PIXEL_ID || '').replace(/[^0-9]/g, ''),
