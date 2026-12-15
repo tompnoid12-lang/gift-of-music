@@ -44,7 +44,7 @@ function press(groupName, value) {
 $('#like-bonnie').addEventListener('click', () => {
   state.gender = BONNIE.gender; state.age = BONNIE.age; state.hair = BONNIE.hair; state.eyes = '';
   state.interests = new Set(BONNIE.interests); state.special = new Set(BONNIE.special); state.style = BONNIE.style;
-  $('#childName').value = BONNIE.name; $('#nickname').value = '';
+  $('#childName').value = BONNIE.name;
   press('gender', 'girl'); press('age', 9); press('hair', 'Golden'); press('eyes', '');
   press('interests', BONNIE.interests); press('special', BONNIE.special); press('style', 'pop');
   document.getElementById('create').scrollIntoView({ behavior: 'smooth' });
@@ -53,7 +53,6 @@ $('#like-bonnie').addEventListener('click', () => {
 function brief() {
   return {
     childName: $('#childName').value.trim(),
-    nickname: $('#nickname').value.trim(),
     gender: state.gender || 'girl',
     childAge: state.age,
     hairColor: state.hair,

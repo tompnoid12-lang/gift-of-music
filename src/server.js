@@ -62,8 +62,8 @@ app.post('/api/generate', async (req, res) => {
   if (!b.childName || typeof b.childName !== 'string' || !b.childName.trim()) {
     return res.status(400).json({ error: 'Please add the child\u2019s name.' });
   }
-  if (!['rock', 'pop', 'hip_hop', 'punk_pop'].includes(b.style)) {
-    return res.status(400).json({ error: 'Please pick a music type: Rock, Pop, Hip Hop, or Punk Pop.' });
+  if (!['rock', 'pop', 'hip_hop', 'punk_pop', 'folk'].includes(b.style)) {
+    return res.status(400).json({ error: 'Please pick a music type: Rock, Pop, Hip Hop, Punk Pop, or Folk.' });
   }
   const cap = capState(sid);
   if (!cap.unlocked && cap.freeLeft <= 0) {

@@ -20,6 +20,10 @@ const STYLES = {
     label: 'Punk Pop',
     style: "fast fun punk pop, crunchy guitars, speedy drums, playful energetic vocal, big shout-along chorus, children's personalized song, clear warm lead vocal, catchy repeating chorus with the child's name, polished production, family-friendly",
   },
+  folk: {
+    label: 'Folk',
+    style: "warm acoustic folk, fingerpicked guitar, gentle fiddle, soft harmonies, heartfelt storytelling vocal, big singalong chorus, children's personalized song, clear warm lead vocal, catchy repeating chorus with the child's name, polished production, family-friendly",
+  },
 };
 
 const NEGATIVE_TAGS = 'country, twang, screaming, heavy metal, explicit, mumbling, lo-fi';
