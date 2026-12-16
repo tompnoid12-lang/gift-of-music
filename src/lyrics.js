@@ -7,7 +7,10 @@
 // picked drives the title, the chorus imagery and the closing line. Space /
 // galaxy imagery appears only when the child actually picked
 // "Space and planets" (that is Bonnie's theme — she is the featured example,
-// not the template for every child).
+// not the template for every child). Bonnie's signature vocabulary
+// (sparkling / shining / "to the stars and back") lives ONLY in the space
+// theme; every other theme speaks in its own imagery, including the shared
+// hair/eyes lines and the opening hook.
 
 const STYLES = {
   pop: {
@@ -37,7 +40,9 @@ const NEGATIVE_TAGS = 'country, twang, screaming, heavy metal, explicit, mumblin
 // One theme per interest chip (values mirror INTERESTS in public/app.js).
 // titles: noun-phrase cores combined with the templates in TITLE_TEMPLATES.
 // chant: the four chorus lines sung after "{name}, {name},".
-// sparkle: how the eyes line ends (only the space theme mentions stars).
+// hook: the "{name}, {name}, …" line that opens and closes the song.
+// hairLine / hairAlt: the verse-1 hair line, with and without a hair color.
+// eyeLine / eyeAlt: the verse-1 eyes line, with and without an eye color.
 const THEMES = {
   'space and planets': {
     titles: ['Galaxy', 'Rocket Ride', 'Trip to the Moon', 'Starlight Adventure'],
@@ -49,7 +54,11 @@ const THEMES = {
       'sing your shining tune',
     ],
     outro: 'We love you to the stars and back tonight',
-    sparkle: 'sparkling just like stars',
+    hook: 'shining bright',
+    hairLine: 'With {hair} hair shining in the morning light',
+    hairAlt: 'With a smile that shines in the morning light',
+    eyeLine: 'And {eyes} eyes sparkling just like stars',
+    eyeAlt: 'And bright eyes sparkling just like stars',
   },
   'dinosaurs': {
     titles: ['Dinosaur Roar', 'Dino Adventure', 'T-Rex Parade', 'Dino Land Day'],
@@ -61,7 +70,11 @@ const THEMES = {
       'everybody stomp along',
     ],
     outro: 'Bigger than a T-Rex, our love for you tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'stomp stomp, roar roar',
+    hairLine: 'With {hair} hair flying as you stomp around',
+    hairAlt: 'With a mighty roar and a stomping sound',
+    eyeLine: 'And {eyes} eyes wide at every dino roar',
+    eyeAlt: 'And wide-open eyes at every dino roar',
   },
   'soccer': {
     titles: ['Soccer Star', 'Golden Goal', 'Big Game Day', 'Soccer Adventure'],
@@ -73,7 +86,11 @@ const THEMES = {
       'you are our soccer star',
     ],
     outro: 'We love you more than every goal tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'kick it, kick it, score',
+    hairLine: 'With {hair} hair flying as you chase the ball',
+    hairAlt: 'With your head held high as you chase the ball',
+    eyeLine: 'And {eyes} eyes locked on the goal',
+    eyeAlt: 'And eager eyes locked on the goal',
   },
   'dancing': {
     titles: ['Dance Party', 'Twirl and Spin', 'Dance Floor Star', 'Happy Feet Day'],
@@ -85,7 +102,11 @@ const THEMES = {
       'dancing makes the whole world grin',
     ],
     outro: 'We love you with every dance tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'twirl and spin around',
+    hairLine: 'With {hair} hair swirling as you twirl around',
+    hairAlt: 'With happy feet swirling round and round',
+    eyeLine: 'And {eyes} eyes laughing as you spin',
+    eyeAlt: 'And laughing eyes as you spin and spin',
   },
   'drawing': {
     titles: ['Rainbow Colors', 'Colors Everywhere', 'Picture Perfect Day', 'Little Artist Day'],
@@ -97,7 +118,11 @@ const THEMES = {
       'you make the whole world bright',
     ],
     outro: 'We love you in every color tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'colors, colors everywhere',
+    hairLine: 'With {hair} hair tucked back while you draw',
+    hairAlt: 'With a crayon in hand and a page to fill',
+    eyeLine: 'And {eyes} eyes dreaming up the colors',
+    eyeAlt: 'And dreamy eyes dreaming up the colors',
   },
   'animals': {
     titles: ['Animal Friends', 'Furry Friends Parade', 'Zoo Day Adventure', 'Animal Parade'],
@@ -109,7 +134,11 @@ const THEMES = {
       'everybody roar and sing along',
     ],
     outro: 'All the animals are cheering for you tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'roar, bark, purr and play',
+    hairLine: 'With {hair} hair bouncing as the puppies play',
+    hairAlt: 'With gentle hands for every furry friend',
+    eyeLine: 'And {eyes} eyes kind to every creature',
+    eyeAlt: 'And kind soft eyes for every creature',
   },
   'superheroes': {
     titles: ['Superhero Day', 'Cape and Courage', 'Super Adventure', 'Hero of the Day'],
@@ -121,7 +150,11 @@ const THEMES = {
       'you are our superhero',
     ],
     outro: 'We love our superhero more tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'up, up and away',
+    hairLine: 'With {hair} hair streaming like a cape behind',
+    hairAlt: 'With a cape flying out behind you',
+    eyeLine: 'And {eyes} eyes watching over everyone',
+    eyeAlt: 'And brave eyes watching over everyone',
   },
   'music': {
     titles: ['Happy Tune', 'Sing Out Loud Day', 'Music Maker', 'Song in Your Heart'],
@@ -133,7 +166,11 @@ const THEMES = {
       'you put the song in our hearts',
     ],
     outro: 'We love you like our favorite song tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'sing it, sing it out loud',
+    hairLine: 'With {hair} hair bouncing to the beat',
+    hairAlt: 'With a song in your step and a beat in your feet',
+    eyeLine: 'And {eyes} eyes dancing to the tune',
+    eyeAlt: 'And happy eyes dancing to the tune',
   },
   'reading': {
     titles: ['Storybook Adventure', 'Once Upon a Time', 'Book of Wonders', 'Story Time Day'],
@@ -145,11 +182,15 @@ const THEMES = {
       'every page a brand-new wonder',
     ],
     outro: 'We love you more with every story tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'once upon a time',
+    hairLine: 'With {hair} hair bent low over the page',
+    hairAlt: 'With your nose in a book and a tale to tell',
+    eyeLine: 'And {eyes} eyes racing down the page',
+    eyeAlt: 'And eager eyes racing down the page',
   },
   'swimming': {
     titles: ['Splash Day', 'Big Splash Adventure', 'Swimming Star', 'Splish Splash Day'],
-    intro: 'splashing in the blue',
+    intro: 'diving in the blue',
     chant: [
       'splash splash, in you go',
       'swimming like a little fish',
@@ -157,7 +198,11 @@ const THEMES = {
       'everybody splash along',
     ],
     outro: 'We love you more with every splash tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'splash, splash, splash along',
+    hairLine: 'With {hair} hair dripping from the pool so blue',
+    hairAlt: 'With a big splashy grin in the blue',
+    eyeLine: 'And {eyes} eyes peeking through the spray',
+    eyeAlt: 'And happy eyes peeking through the spray',
   },
   'trains': {
     titles: ['Train Ride', 'All Aboard Day', 'Down the Track', 'Little Engineer Day'],
@@ -169,7 +214,11 @@ const THEMES = {
       'riding trains is your delight',
     ],
     outro: 'We love you down the line and back tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'choo choo, all aboard',
+    hairLine: 'With {hair} hair tousled by the passing wind',
+    hairAlt: 'With a wave from the window as we roll along',
+    eyeLine: 'And {eyes} eyes watching the world roll by',
+    eyeAlt: 'And wide eyes watching the world roll by',
   },
   'cooking': {
     titles: ['Little Chef Day', 'Baking Day', 'Kitchen Dance', 'Sweet Treat Day'],
@@ -181,23 +230,31 @@ const THEMES = {
       'you are our little chef',
     ],
     outro: 'We love you, sweet as pie, tonight',
-    sparkle: 'sparkling when you smile',
+    hook: 'stir it, bake it, taste it',
+    hairLine: 'With {hair} hair dusted light with flour',
+    hairAlt: 'With flour on your nose and a spoon in hand',
+    eyeLine: 'And {eyes} eyes watching the oven door',
+    eyeAlt: 'And hungry eyes watching the oven door',
   },
 };
 
 // No interest picked (or one we have no theme for): a joyful everyday song
 // with no space imagery at all.
 const FALLBACK_THEME = {
-  titles: ['Happy Day', 'Sunshine Day', 'Big Smile Day', 'Wonderful Day'],
+  titles: ['Happy Day', 'Sunny Day', 'Big Smile Day', 'Wonderful Day'],
   intro: 'laughing through the day',
   chant: [
-    'laughing in the sunshine',
+    'laughing in the golden sun',
     'running through a happy day',
     'everybody sing along',
     'you make everything more fun',
   ],
   outro: 'We love you more and more each day and night',
-  sparkle: 'sparkling when you smile',
+  hook: 'happy day, happy day',
+  hairLine: 'With {hair} hair bouncing as you run and play',
+  hairAlt: 'With a great big smile to start the day',
+  eyeLine: 'And {eyes} eyes full of laughter',
+  eyeAlt: 'And laughing eyes full of fun',
 };
 
 const TITLE_TEMPLATES = [
@@ -251,14 +308,14 @@ function buildSong(brief) {
   const title = TITLE_TEMPLATES[h % TITLE_TEMPLATES.length](name, core).replace(/\s+/g, ' ');
 
   const ageLine = age ? `${name} is ${age} years old today` : `${name} is growing up today`;
-  const hairLine = hair ? `With ${hair} hair shining in the morning light` : 'With a smile that shines in the morning light';
-  const eyeLine = eyes ? `And ${eyes} eyes ${theme.sparkle}` : `And bright eyes ${theme.sparkle}`;
+  const hairLine = hair ? theme.hairLine.split('{hair}').join(hair) : theme.hairAlt;
+  const eyeLine = eyes ? theme.eyeLine.split('{eyes}').join(eyes) : theme.eyeAlt;
 
   const chorus = theme.chant.map((line) => `${name}, ${name}, ${line}`);
 
   const lines = [
     '[Intro]',
-    `${name}, ${name}, shining bright`,
+    `${name}, ${name}, ${theme.hook}`,
     `${name}, ${name}, ${theme.intro}`,
     '',
     '[Verse 1]',
@@ -272,7 +329,7 @@ function buildSong(brief) {
     '',
     '[Verse 2]',
     `Everybody knows that ${name} is ${special}`,
-    extra ? extra : `${fullName} brings everyone together, heart of home`,
+    extra ? extra : `${fullName} brings everyone together, one and all`,
     'Sending all our love across the miles today',
     'In every note of this song, it is here to stay',
     '',
@@ -280,7 +337,7 @@ function buildSong(brief) {
     ...chorus,
     '',
     '[Outro]',
-    `${name}, ${name}, shining bright`,
+    `${name}, ${name}, ${theme.hook}`,
     theme.outro,
   ];
 
