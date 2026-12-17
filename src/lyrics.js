@@ -77,7 +77,7 @@ const THEMES = {
     eyeAlt: 'And wide-open eyes at every dino roar',
   },
   'soccer': {
-    titles: ['Soccer Star', 'Golden Goal', 'Big Game Day', 'Soccer Adventure'],
+    titles: ['Soccer Star', 'Golden Goal', 'Game Day', 'Soccer Adventure'],
     intro: 'running down the field',
     chant: [
       'kick that ball and score a goal',
@@ -109,7 +109,7 @@ const THEMES = {
     eyeAlt: 'And laughing eyes as you spin and spin',
   },
   'drawing': {
-    titles: ['Rainbow Colors', 'Colors Everywhere', 'Picture Perfect Day', 'Little Artist Day'],
+    titles: ['Rainbow Colors', 'Color Parade', 'Picture Perfect Day', 'Little Artist Day'],
     intro: 'drawing rainbows bright',
     chant: [
       'drawing rainbows in the air',
@@ -157,7 +157,7 @@ const THEMES = {
     eyeAlt: 'And brave eyes watching over everyone',
   },
   'music': {
-    titles: ['Happy Tune', 'Sing Out Loud Day', 'Music Maker', 'Song in Your Heart'],
+    titles: ['Happy Tune', 'Sing Out Loud Day', 'Music Maker', 'Heart Song'],
     intro: 'singing out a tune',
     chant: [
       'sing a song and clap along',
@@ -173,7 +173,7 @@ const THEMES = {
     eyeAlt: 'And happy eyes dancing to the tune',
   },
   'reading': {
-    titles: ['Storybook Adventure', 'Once Upon a Time', 'Book of Wonders', 'Story Time Day'],
+    titles: ['Storybook Adventure', 'Storybook Tale', 'Book of Wonders', 'Story Time Day'],
     intro: 'turning page by page',
     chant: [
       'open up a storybook',
@@ -189,7 +189,7 @@ const THEMES = {
     eyeAlt: 'And eager eyes racing down the page',
   },
   'swimming': {
-    titles: ['Splash Day', 'Big Splash Adventure', 'Swimming Star', 'Splish Splash Day'],
+    titles: ['Splash Day', 'Splash Adventure', 'Swimming Star', 'Splish Splash Day'],
     intro: 'diving in the blue',
     chant: [
       'splash splash, in you go',
@@ -205,7 +205,7 @@ const THEMES = {
     eyeAlt: 'And happy eyes peeking through the spray',
   },
   'trains': {
-    titles: ['Train Ride', 'All Aboard Day', 'Down the Track', 'Little Engineer Day'],
+    titles: ['Train Ride', 'All Aboard Ride', 'Track Adventure', 'Little Engineer Day'],
     intro: 'riding down the track',
     chant: [
       'chugga chugga, choo choo choo',
@@ -241,7 +241,7 @@ const THEMES = {
 // No interest picked (or one we have no theme for): a joyful everyday song
 // with no space imagery at all.
 const FALLBACK_THEME = {
-  titles: ['Happy Day', 'Sunny Day', 'Big Smile Day', 'Wonderful Day'],
+  titles: ['Happy Day', 'Sunny Day', 'Smile Day', 'Wonderful Day'],
   intro: 'laughing through the day',
   chant: [
     'laughing in the golden sun',
@@ -260,8 +260,6 @@ const FALLBACK_THEME = {
 const TITLE_TEMPLATES = [
   (name, core) => `${name}'s ${core}`,
   (name, core) => `${core} for ${name}`,
-  (name, core) => `${name} and the ${core}`,
-  (name, core) => `${name}'s Big ${core}`,
 ];
 
 // Stable per-brief hash: the same brief always gets the same title, while
@@ -291,6 +289,36 @@ function listText(items, fallback) {
   return arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1];
 }
 
+// The "something special" chips are UI labels, not phrases that can follow
+// "is" — pasting them verbatim sang "Leo is Has a big brother". Each chip
+// maps to a singable verb phrase so verse 2 reads "Everybody knows {name}
+// has a big bright smile, has a little sister and dreams of a puppy."
+const SPECIAL_PHRASES = {
+  'big bright smile': 'has a big bright smile',
+  'heart of the home': 'is the heart of the home',
+  'dreams of a puppy': 'dreams of a puppy',
+  'loves to laugh': 'loves to laugh',
+  'brave and kind': 'is brave and kind',
+  'best hug giver': 'gives the best hugs',
+  'has a big sister': 'has a big sister',
+  'has a big brother': 'has a big brother',
+  'has a little sister': 'has a little sister',
+  'has a little brother': 'has a little brother',
+  // Legacy chip from the example brief, still present in older stored briefs.
+  'two little sisters': 'has two little sisters',
+};
+
+function specialText(items) {
+  const phrases = (items || []).filter(Boolean).map((raw) => {
+    const key = String(raw).trim().toLowerCase();
+    if (SPECIAL_PHRASES[key]) return SPECIAL_PHRASES[key];
+    // Unknown chip: lower-case the first letter so it can still follow the name.
+    const s = String(raw).trim();
+    return s.charAt(0).toLowerCase() + s.slice(1);
+  });
+  return listText(phrases, 'has a heart of gold');
+}
+
 function buildSong(brief) {
   const name = brief.nickname || brief.childName;
   const fullName = brief.childName || name;
@@ -298,7 +326,7 @@ function buildSong(brief) {
   const hair = (brief.hairColor || '').toLowerCase();
   const eyes = (brief.eyeColor || '').toLowerCase();
   const interests = listText(brief.interests, 'playing and laughing');
-  const special = listText(brief.special, 'a heart of gold');
+  const special = specialText(brief.special);
   const extra = (brief.extraDetails || '').trim();
   const styleKey = STYLES[brief.style] ? brief.style : 'pop';
   const theme = themeFor(brief);
@@ -328,7 +356,7 @@ function buildSong(brief) {
     ...chorus,
     '',
     '[Verse 2]',
-    `Everybody knows that ${name} is ${special}`,
+    `Everybody knows ${name} ${special}`,
     extra ? extra : `${fullName} brings everyone together, one and all`,
     'Sending all our love across the miles today',
     'In every note of this song, it is here to stay',
