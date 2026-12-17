@@ -94,9 +94,14 @@ function publicGeneration(gen) {
 app.post('/api/generate', async (req, res) => {
   const sid = sessionId(req, res);
   const b = req.body || {};
-  // Validation mirrors the tap-button flow: a name and a music type are required.
+  // Validation mirrors the tap-button flow: boy/girl, a name and a music
+  // type are all required taps — boy/girl picks the singing voice, so it
+  // must never default silently.
   if (!b.childName || typeof b.childName !== 'string' || !b.childName.trim()) {
     return res.status(400).json({ error: 'Please add the child\u2019s name.' });
+  }
+  if (!['boy', 'girl'].includes(b.gender)) {
+    return res.status(400).json({ error: 'Please tap Boy or Girl.' });
   }
   if (!['rock', 'pop', 'hip_hop', 'punk_pop', 'folk'].includes(b.style)) {
     return res.status(400).json({ error: 'Please pick a music type: Rock, Pop, Hip Hop, Punk Pop, or Folk.' });
@@ -161,8 +166,16 @@ app.post('/api/checkout', async (req, res) => {
   if (!gen || gen.status !== 'ready') return res.status(400).json({ error: 'That song is not ready yet.' });
   const take = (gen.takes || []).find((t) => t.id === parseInt(b.takeId, 10));
   if (!take) return res.status(400).json({ error: 'Please choose one of the finished songs.' });
-  for (const f of ['message', 'recipientName', 'street', 'city', 'state', 'zip']) {
-    if (!b[f] || !String(b[f]).trim()) return res.status(400).json({ error: `Missing ${f}.` });
+  const FIELD_PROMPTS = {
+    message: 'Please write a message for the letter.',
+    recipientName: 'Please add the name for the envelope.',
+    street: 'Please add the street address.',
+    city: 'Please add the city.',
+    state: 'Please add the state.',
+    zip: 'Please add the ZIP code.',
+  };
+  for (const f of Object.keys(FIELD_PROMPTS)) {
+    if (!b[f] || !String(b[f]).trim()) return res.status(400).json({ error: FIELD_PROMPTS[f] });
   }
   const brief = JSON.parse(gen.brief_json);
   const payload = {

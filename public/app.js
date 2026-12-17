@@ -55,7 +55,7 @@ $('#like-bonnie').addEventListener('click', () => {
 function brief() {
   return {
     childName: $('#childName').value.trim(),
-    gender: state.gender || 'girl',
+    gender: state.gender,
     childAge: state.age,
     hairColor: state.hair,
     eyeColor: state.eyes,
