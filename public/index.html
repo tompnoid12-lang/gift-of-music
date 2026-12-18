@@ -52,6 +52,7 @@
 
   <h2 id="create">Make their song</h2>
   <div class="card" id="step1">
+    <p class="muted" style="margin-top:0;">Only three things needed: boy or girl, their name, and a music type. Everything else is optional &mdash; tap what fits and it goes in the song.</p>
     <label class="f">Is the song for a boy or a girl?</label>
     <div class="chips" data-group="gender" data-single="1">
       <button type="button" class="chip" data-value="girl">Girl</button>
@@ -59,29 +60,6 @@
     </div>
     <label class="f" for="childName">What do you call them?</label>
     <input type="text" id="childName" maxlength="60" autocomplete="off">
-    <label class="f">Age</label>
-    <div class="chips" data-group="age" data-single="1" id="age-chips"></div>
-    <label class="f">Hair color</label>
-    <div class="chips" data-group="hair" data-single="1">
-      <button type="button" class="chip" data-value="Brown">Brown</button>
-      <button type="button" class="chip" data-value="Black">Black</button>
-      <button type="button" class="chip" data-value="Blonde">Blonde</button>
-      <button type="button" class="chip" data-value="Golden">Golden</button>
-      <button type="button" class="chip" data-value="Red">Red</button>
-    </div>
-    <label class="f">Eye color</label>
-    <div class="chips" data-group="eyes" data-single="1">
-      <button type="button" class="chip" data-value="Brown">Brown</button>
-      <button type="button" class="chip" data-value="Blue">Blue</button>
-      <button type="button" class="chip" data-value="Green">Green</button>
-      <button type="button" class="chip" data-value="Hazel">Hazel</button>
-    </div>
-    <label class="f">Things they like (tap all that fit)</label>
-    <div class="chips" data-group="interests" id="interest-chips"></div>
-    <label class="f">Something special about them (tap all that fit)</label>
-    <div class="chips" data-group="special" id="special-chips"></div>
-    <label class="f" for="extraDetails">Anything else we should sing about? (optional)</label>
-    <textarea id="extraDetails" rows="2" maxlength="400"></textarea>
     <label class="f">Music type</label>
     <div class="chips" data-group="style" data-single="1">
       <button type="button" class="chip pink" data-value="rock">Rock</button>
@@ -90,6 +68,29 @@
       <button type="button" class="chip pink" data-value="punk_pop">Punk Pop</button>
       <button type="button" class="chip pink" data-value="folk">Folk</button>
     </div>
+    <label class="f">Age (optional)</label>
+    <div class="chips" data-group="age" data-single="1" id="age-chips"></div>
+    <label class="f">Hair color (optional)</label>
+    <div class="chips" data-group="hair" data-single="1">
+      <button type="button" class="chip" data-value="Brown">Brown</button>
+      <button type="button" class="chip" data-value="Black">Black</button>
+      <button type="button" class="chip" data-value="Blonde">Blonde</button>
+      <button type="button" class="chip" data-value="Golden">Golden</button>
+      <button type="button" class="chip" data-value="Red">Red</button>
+    </div>
+    <label class="f">Eye color (optional)</label>
+    <div class="chips" data-group="eyes" data-single="1">
+      <button type="button" class="chip" data-value="Brown">Brown</button>
+      <button type="button" class="chip" data-value="Blue">Blue</button>
+      <button type="button" class="chip" data-value="Green">Green</button>
+      <button type="button" class="chip" data-value="Hazel">Hazel</button>
+    </div>
+    <label class="f">Things they like (optional — tap all that fit)</label>
+    <div class="chips" data-group="interests" id="interest-chips"></div>
+    <label class="f">Something special about them (optional — tap all that fit)</label>
+    <div class="chips" data-group="special" id="special-chips"></div>
+    <label class="f" for="extraDetails">Anything else we should sing about? (optional)</label>
+    <textarea id="extraDetails" rows="2" maxlength="400"></textarea>
     <p class="err" id="gen-error" hidden></p>
     <button class="btn" id="generate" type="button">Create their song</button>
     <p class="muted" id="cap-note"></p>

@@ -135,6 +135,7 @@ $('#pay').addEventListener('click', async () => {
     recipientName: $('#recipientName').value, street: $('#street').value, city: $('#city').value,
     state: $('#state').value, zip: $('#zip').value,
   };
+  if (!payload.senderName.trim()) { err.textContent = 'Please add your name — it signs the letter.'; err.hidden = false; return; }
   const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   const data = await res.json();
   if (!res.ok) { err.textContent = data.error || 'Something went wrong.'; err.hidden = false; return; }

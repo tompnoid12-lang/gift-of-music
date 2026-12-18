@@ -176,6 +176,7 @@ app.post('/api/checkout', async (req, res) => {
   const take = (gen.takes || []).find((t) => t.id === parseInt(b.takeId, 10));
   if (!take) return res.status(400).json({ error: 'Please choose one of the finished songs.' });
   const FIELD_PROMPTS = {
+    senderName: 'Please add your name — it signs the letter.',
     message: 'Please write a message for the letter.',
     recipientName: 'Please add the name for the envelope.',
     street: 'Please add the street address.',
