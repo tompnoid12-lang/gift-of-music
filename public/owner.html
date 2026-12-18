@@ -25,7 +25,7 @@
   <div class="card" id="stats-card" hidden>
     <h2 style="margin-top:0">Daily numbers</h2>
     <table class="orders">
-      <thead><tr><th></th><th>Visits</th><th>Songs made</th><th>Orders</th><th>Revenue</th></tr></thead>
+      <thead><tr><th></th><th>Visits</th><th>Song starts tapped</th><th>Songs made</th><th>Orders</th><th>Revenue</th></tr></thead>
       <tbody id="stats-body"></tbody>
     </table>
     <p id="stats-credits" style="margin-bottom:0"></p>
@@ -63,7 +63,7 @@ async function load() {
     if (sres.ok) {
       const s = await sres.json();
       const money = (n) => '$' + n.toFixed(2);
-      const row = (label, d) => `<tr><td><strong>${label}</strong></td><td>${d.visits}</td><td>${d.generations}</td><td>${d.orders}</td><td>${money(d.revenue)}</td></tr>`;
+      const row = (label, d) => `<tr><td><strong>${label}</strong></td><td>${d.visits}</td><td>${d.ctaTaps || 0}</td><td>${d.generations}</td><td>${d.orders}</td><td>${money(d.revenue)}</td></tr>`;
       document.getElementById('stats-body').innerHTML =
         row('Today', s.today) + row('Yesterday', s.yesterday) + row('All time', s.allTime);
       document.getElementById('stats-credits').innerHTML =

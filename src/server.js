@@ -58,6 +58,15 @@ app.use((req, res, next) => {
   next();
 });
 
+// --- hero CTA tap counting: anonymous per-day counter, no personal data -----
+app.post('/api/cta-tap', (req, res) => {
+  try {
+    db.prepare(`INSERT INTO ctataps (day, count) VALUES (?, 1)
+                ON CONFLICT(day) DO UPDATE SET count = count + 1`).run(dayKey(Date.now()));
+  } catch (_) { /* a counter must never break the storefront */ }
+  res.status(204).end();
+});
+
 // --- static -----------------------------------------------------------------
 app.use('/assets', express.static(path.join(__dirname, '..', 'assets'), { maxAge: '7d' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
@@ -404,7 +413,7 @@ function statsAuth(req, res, next) {
 function computeStats() {
   const today = dayKey(Date.now());
   const yesterday = prevDayKey(today);
-  const blank = () => ({ visits: 0, generations: 0, orders: 0, revenue: 0 });
+  const blank = () => ({ visits: 0, ctaTaps: 0, generations: 0, orders: 0, revenue: 0 });
   const days = { [today]: { date: today, ...blank() }, [yesterday]: { date: yesterday, ...blank() } };
   const allTime = blank();
   const bucket = (key) => days[key] || null;
@@ -412,6 +421,10 @@ function computeStats() {
   for (const r of db.prepare('SELECT day, count FROM pageviews').all()) {
     allTime.visits += r.count;
     const b = bucket(r.day); if (b) b.visits += r.count;
+  }
+  for (const r of db.prepare('SELECT day, count FROM ctataps').all()) {
+    allTime.ctaTaps += r.count;
+    const b = bucket(r.day); if (b) b.ctaTaps += r.count;
   }
   // A generation counts once it actually went to BeatAPI: submitGeneration
   // sets task_id only after BeatAPI accepts the task (failed submits leave

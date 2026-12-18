@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS pageviews (
   day TEXT PRIMARY KEY,  -- YYYY-MM-DD in the owner's timezone (see config)
   count INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS ctataps (
+  day TEXT PRIMARY KEY,  -- YYYY-MM-DD in the owner's timezone (see config)
+  count INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE NOT NULL,

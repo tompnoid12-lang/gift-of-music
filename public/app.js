@@ -40,6 +40,13 @@ function press(groupName, value) {
   });
 }
 
+// Hero CTA: anonymous funnel counter ping (loads -> taps -> generations).
+// The anchor itself still just jumps to #create; this only counts the tap.
+const heroCta = document.getElementById('hero-cta');
+if (heroCta) heroCta.addEventListener('click', () => {
+  try { navigator.sendBeacon('/api/cta-tap', new Blob(['{}'], { type: 'application/json' })); } catch (_) { /* counting must never break the jump */ }
+});
+
 $('#like-bonnie').addEventListener('click', () => {
   // Preset ONLY the music style (Pop). Everything else starts blank so the
   // visitor builds their own child's song, not a copy of the example.
