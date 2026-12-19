@@ -73,19 +73,62 @@ function brief() {
   };
 }
 
+// --- generation wait state ---------------------------------------------------
+// One tap = one song: while a generation is in flight, Create and Regenerate
+// stay disabled so impatient repeat taps cannot burn extra free songs.
+const GENERATE_LABEL = $('#generate').textContent;
+const REGENERATE_LABEL = $('#regenerate').textContent;
+let generationInFlight = false;
+
+function setGenerationBusy(busy) {
+  generationInFlight = busy;
+  const gen = $('#generate'), reg = $('#regenerate');
+  gen.disabled = busy; reg.disabled = busy;
+  gen.textContent = busy ? 'Making your song…' : GENERATE_LABEL;
+  reg.textContent = busy ? 'Making your song…' : REGENERATE_LABEL;
+}
+
+const POLL_INTERVAL_MS = 4000;
+const POLL_MAX_WAIT_MS = 3 * 60 * 1000; // ~3 minutes stuck = offer the exit
+const POLL_MAX_FAILURES = 3; // consecutive dropped checks before the same exit
+
+function showGenerationStuck() {
+  $('#generating-note').hidden = true;
+  $('#takes').innerHTML = '<p class="err">This is taking longer than it should, and we are not getting updates on your song. Please tap Regenerate to try again.</p>';
+  $('#regenerate').hidden = false;
+  setGenerationBusy(false);
+}
+
 async function pollGeneration(id) {
-  $('#step2').hidden = false; $('#generating-note').hidden = false; $('#takes').innerHTML = ''; $('#regenerate').hidden = true;
+  $('#step2').hidden = false;
+  $('#generating-note').hidden = false;
+  $('#generating-note').textContent = 'Your song is being generated — usually under a minute. Stay on this page.';
+  $('#takes').innerHTML = ''; $('#regenerate').hidden = true;
+  const startedAt = Date.now();
+  let failures = 0;
   for (;;) {
-    const res = await fetch(`/api/generation/${id}`);
-    const data = await res.json();
-    if (data.status === 'ready') { renderTakes(data); return; }
-    if (data.status === 'failed') {
-      $('#generating-note').hidden = true;
-      $('#takes').innerHTML = `<p class="err">${data.error || 'That generation did not finish.'} You can try again — it does not use one of your free songs.</p>`;
-      $('#regenerate').hidden = false;
-      return;
+    let data = null;
+    try {
+      const res = await fetch(`/api/generation/${id}`);
+      data = await res.json();
+      if (!res.ok) throw new Error('status check failed');
+      failures = 0;
+    } catch (e) {
+      failures += 1;
+      if (failures >= POLL_MAX_FAILURES || Date.now() - startedAt > POLL_MAX_WAIT_MS) { showGenerationStuck(); return; }
     }
-    await new Promise((r) => setTimeout(r, 4000));
+    if (data) {
+      if (data.status === 'ready') { setGenerationBusy(false); renderTakes(data); return; }
+      if (data.status === 'failed') {
+        setGenerationBusy(false);
+        $('#generating-note').hidden = true;
+        $('#takes').innerHTML = `<p class="err">${data.error || 'That generation did not finish.'} You can try again — it does not use one of your free songs.</p>`;
+        $('#regenerate').hidden = false;
+        return;
+      }
+      if (Date.now() - startedAt > POLL_MAX_WAIT_MS) { showGenerationStuck(); return; }
+    }
+    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
   }
 }
 
@@ -105,20 +148,35 @@ function renderTakes(data) {
     $('#step3').scrollIntoView({ behavior: 'smooth' });
   }));
   if (typeof data.freeLeft === 'number') $('#cap-note').textContent = data.freeLeft > 0 ? `Free songs left: ${data.freeLeft}` : '';
+  $('#takes').scrollIntoView({ behavior: 'smooth' });
 }
 
 async function startGeneration() {
+  if (generationInFlight) return; // one tap = one song
   const err = $('#gen-error'); err.hidden = true;
-  const btn = $('#generate'); btn.disabled = true;
+  setGenerationBusy(true);
+  // A fresh generation orphans any earlier pick: clear the selection, close
+  // Step 3 and drop any mounted checkout, so payment can never point at a
+  // take from a previous generation.
+  state.selectedTakeId = null;
+  $('#step3').hidden = true;
+  $('#checkout').innerHTML = '';
+  $('#pay').disabled = false;
   try {
     const res = await fetch('/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(brief()) });
     const data = await res.json();
-    if (res.status === 402) { $('#unlock').hidden = false; err.textContent = 'Add your email below to keep creating.'; err.hidden = false; return; }
-    if (!res.ok) { err.textContent = data.error || 'Something went wrong.'; err.hidden = false; return; }
+    if (res.status === 402) { $('#unlock').hidden = false; err.textContent = 'Add your email below to keep creating.'; err.hidden = false; setGenerationBusy(false); return; }
+    if (!res.ok) { err.textContent = data.error || 'Something went wrong.'; err.hidden = false; setGenerationBusy(false); return; }
     state.generationId = data.generationId;
-    document.getElementById('step2').scrollIntoView({ behavior: 'smooth' });
+    // pollGeneration unhides Step 2 in its synchronous first lines; scroll
+    // only after that — scrolling a still-hidden card does nothing.
     pollGeneration(data.generationId);
-  } finally { btn.disabled = false; }
+    document.getElementById('step2').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    err.textContent = 'Something went wrong. Please check your connection and try again.';
+    err.hidden = false;
+    setGenerationBusy(false);
+  }
 }
 $('#generate').addEventListener('click', startGeneration);
 $('#regenerate').addEventListener('click', startGeneration);
