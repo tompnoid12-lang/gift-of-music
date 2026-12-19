@@ -160,8 +160,7 @@ async function startGeneration() {
   // take from a previous generation.
   state.selectedTakeId = null;
   $('#step3').hidden = true;
-  $('#checkout').innerHTML = '';
-  $('#pay').disabled = false;
+  resetCheckout();
   try {
     const res = await fetch('/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(brief()) });
     const data = await res.json();
@@ -185,7 +184,32 @@ $('#unlock-btn').addEventListener('click', async () => {
   if (res.ok) { $('#unlock').hidden = true; startGeneration(); }
 });
 
+// --- payment step ------------------------------------------------------------
+// Same dead-tap class fixed for generation: lock the button while checkout
+// is being prepared (one tap = one checkout), never fail silently, bring the
+// payment form into view once it mounts, and if she edits the letter/address
+// after it mounts, drop the stale checkout so payment always matches what's
+// on screen.
+const PAY_LABEL = $('#pay').textContent;
+let checkoutMounted = false;
+let payInFlight = false;
+
+function resetCheckout() {
+  checkoutMounted = false;
+  payInFlight = false;
+  $('#checkout').innerHTML = '';
+  const pay = $('#pay');
+  pay.disabled = false;
+  pay.textContent = PAY_LABEL;
+}
+
+['senderName', 'relationship', 'message', 'recipientName', 'street', 'city', 'state', 'zip']
+  .forEach((id) => document.getElementById(id).addEventListener('input', () => {
+    if (checkoutMounted) resetCheckout();
+  }));
+
 $('#pay').addEventListener('click', async () => {
+  if (payInFlight || checkoutMounted) return; // one tap = one checkout
   const err = $('#pay-error'); err.hidden = true;
   const payload = {
     generationId: state.generationId, takeId: state.selectedTakeId,
@@ -193,14 +217,39 @@ $('#pay').addEventListener('click', async () => {
     recipientName: $('#recipientName').value, street: $('#street').value, city: $('#city').value,
     state: $('#state').value, zip: $('#zip').value,
   };
-  if (!payload.senderName.trim()) { err.textContent = 'Please add your name — it signs the letter.'; err.hidden = false; return; }
-  const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  const data = await res.json();
-  if (!res.ok) { err.textContent = data.error || 'Something went wrong.'; err.hidden = false; return; }
-  const stripe = Stripe(data.publishableKey);
-  const checkout = await stripe.initEmbeddedCheckout({ clientSecret: data.clientSecret });
-  checkout.mount('#checkout');
-  $('#pay').disabled = true;
+  if (!payload.senderName.trim()) {
+    err.textContent = 'Please add your name — it signs the letter.';
+    err.hidden = false;
+    err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  payInFlight = true;
+  const pay = $('#pay');
+  pay.disabled = true;
+  pay.textContent = 'Getting payment ready…';
+  try {
+    const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.error || 'Something went wrong. Please try again.';
+      err.hidden = false;
+      err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      resetCheckout();
+      return;
+    }
+    const stripe = Stripe(data.publishableKey);
+    const checkout = await stripe.initEmbeddedCheckout({ clientSecret: data.clientSecret });
+    checkout.mount('#checkout');
+    checkoutMounted = true;
+    payInFlight = false;
+    pay.textContent = 'Payment is ready below';
+    document.getElementById('checkout').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    err.textContent = 'Something went wrong. Please check your connection and try again.';
+    err.hidden = false;
+    err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    resetCheckout();
+  }
 });
 
 $('#code-go').addEventListener('click', () => {

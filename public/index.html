@@ -96,7 +96,7 @@
     <p class="muted" id="cap-note"></p>
     <div id="unlock" hidden>
       <label class="f" for="unlock-email">You&rsquo;ve used your free songs. Add your email to make more:</label>
-      <input type="email" id="unlock-email">
+      <input type="email" id="unlock-email" autocomplete="email">
       <button class="btn secondary small" id="unlock-btn" type="button">Unlock more songs</button>
     </div>
   </div>
@@ -110,21 +110,21 @@
   <div class="card" id="step3" hidden>
     <h3 style="color:var(--purple);margin-top:0">Your message &amp; where to mail it</h3>
     <label class="f" for="senderName">Your name</label>
-    <input type="text" id="senderName" maxlength="60">
+    <input type="text" id="senderName" maxlength="60" autocomplete="name">
     <label class="f" for="relationship">You are their&hellip;</label>
     <input type="text" id="relationship" maxlength="40" placeholder="Grandma, Grandpa, Mom, Dad, Aunt&hellip;">
     <label class="f" for="message">Message for the letter</label>
-    <textarea id="message" rows="3" maxlength="600"></textarea>
+    <textarea id="message" rows="3" maxlength="600" placeholder="Write a few words for them to keep — like: I love you more than all the stars. Scan this and think of me."></textarea>
     <label class="f" for="recipientName">Mail it to (name on the envelope)</label>
-    <input type="text" id="recipientName" maxlength="80">
+    <input type="text" id="recipientName" maxlength="80" autocomplete="off">
     <label class="f" for="street">Street address</label>
-    <input type="text" id="street" maxlength="120">
+    <input type="text" id="street" maxlength="120" autocomplete="street-address">
     <label class="f" for="city">City</label>
-    <input type="text" id="city" maxlength="60">
+    <input type="text" id="city" maxlength="60" autocomplete="address-level2">
     <label class="f" for="state">State</label>
-    <input type="text" id="state" maxlength="40">
+    <input type="text" id="state" maxlength="40" autocomplete="address-level1">
     <label class="f" for="zip">ZIP code</label>
-    <input type="text" id="zip" maxlength="12">
+    <input type="text" id="zip" maxlength="12" autocomplete="postal-code" inputmode="numeric">
     <p class="price">Total: $5.99</p>
     <p class="err" id="pay-error" hidden></p>
     <button class="btn" id="pay" type="button">Continue to payment — $5.99</button>
