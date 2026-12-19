@@ -24,8 +24,8 @@ module.exports = {
 
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
   STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY || '',
-  STRIPE_PRICE_ID: process.env.STRIPE_PRICE_ID || 'price_1UnHowHwm3T6HAJXUG4HxzSD',
-  PRICE_CENTS: 999,
+  STRIPE_PRICE_ID: process.env.STRIPE_PRICE_ID || 'price_1UoDNOHwm3T6HAJXpHGbxVaK',
+  PRICE_CENTS: 599,
 
   LOB_API_KEY: process.env.LOB_API_KEY || '',
   LOB_BASE: 'https://api.lob.com/v1',

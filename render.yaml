@@ -12,7 +12,7 @@ services:
       - key: PUBLIC_BASE_URL
         value: https://sendgiftofmusic.com
       - key: STRIPE_PRICE_ID
-        value: price_1UnHowHwm3T6HAJXUG4HxzSD
+        value: price_1UoDNOHwm3T6HAJXpHGbxVaK
       # Everything below is a SECRET. Do not put real values in this file.
       # Enter them in the Render dashboard: Service -> Environment.
       - key: BEATAPI_API_KEY
