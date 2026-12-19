@@ -21,6 +21,7 @@
     <p style="font-size:18px">Your letter is being prepared. The code printed on it is:</p>
     <p class="code-big" id="the-code"></p>
     <p>When the letter arrives, scan the code (or type it on our home page) to hear the song. Letters are printed and mailed with USPS First Class — please allow 5–7 business days.</p>
+    <p class="muted">Keep this code somewhere safe — it is also printed on the letter, and it is how the song is found years from now.</p>
   </div>
   <div class="card" id="pending" hidden>
     <h1>One moment&hellip;</h1>
@@ -34,7 +35,15 @@ const code = q.get('code');
 if (code) {
   document.getElementById('the-code').textContent = code;
   document.getElementById('done').hidden = false;
-  if (window.fbq) fbq('track', 'Purchase', { value: 5.99, currency: 'USD' });
+  // Fire Purchase once per letter code: a refresh or revisit of this page
+  // must not tell Meta another sale happened.
+  try {
+    const seenKey = 'gom_purchase_' + code;
+    if (window.fbq && !localStorage.getItem(seenKey)) {
+      fbq('track', 'Purchase', { value: 5.99, currency: 'USD' });
+      localStorage.setItem(seenKey, '1');
+    }
+  } catch (_) { if (window.fbq) fbq('track', 'Purchase', { value: 5.99, currency: 'USD' }); }
 } else {
   document.getElementById('pending').hidden = false;
   const sid = q.get('session_id');
@@ -46,7 +55,16 @@ if (code) {
       const d = await res.json();
       if (d.status === 'paid') { clearInterval(timer); window.location.href = `/thanks.html?code=${encodeURIComponent(d.code)}`; }
     } catch (_) {}
-    if (tries > 15) clearInterval(timer);
+    if (tries > 15) {
+      clearInterval(timer);
+      // Never strand a buyer on a spinner that quietly stopped: say what to
+      // do, and warn her not to pay a second time.
+      document.querySelector('#pending h1').textContent = 'Still confirming\u2026';
+      document.querySelector('#pending .spinner').textContent =
+        'Your payment may still be confirming. Please do not pay again \u2014 ' +
+        'check your email for a Stripe receipt, then refresh this page in a ' +
+        'few minutes. If the receipt arrived, your letter is on its way.';
+    }
   }, 3000);
 }
 </script>

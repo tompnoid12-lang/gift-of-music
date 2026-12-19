@@ -414,7 +414,7 @@ function statsAuth(req, res, next) {
 function computeStats() {
   const today = dayKey(Date.now());
   const yesterday = prevDayKey(today);
-  const blank = () => ({ visits: 0, ctaTaps: 0, generations: 0, orders: 0, revenue: 0 });
+  const blank = () => ({ visits: 0, ctaTaps: 0, generations: 0, checkoutStarts: 0, orders: 0, revenue: 0 });
   const days = { [today]: { date: today, ...blank() }, [yesterday]: { date: yesterday, ...blank() } };
   const allTime = blank();
   const bucket = (key) => days[key] || null;
@@ -436,6 +436,16 @@ function computeStats() {
     allTime.generations += 1;
     const b = bucket(key); if (b) b.generations += 1;
     if (key >= config.BEATAPI_CREDIT_AS_OF) generationsSinceAsOf += 1;
+  }
+  // A checkout start = the Stripe payment form actually opened (a session was
+  // created). Attempts that never got a session (validation/server errors)
+  // don't count, so this is the honest "reached payment" funnel step between
+  // songs made and orders paid.
+  for (const r of db.prepare(
+    'SELECT created_at FROM checkout_attempts WHERE stripe_session_id IS NOT NULL').all()) {
+    const key = dayKey(r.created_at);
+    allTime.checkoutStarts += 1;
+    const b = bucket(key); if (b) b.checkoutStarts += 1;
   }
   // Orders exist only after verified payment, so every row is a paid order.
   let lettersMailed = 0;
