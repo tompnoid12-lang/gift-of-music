@@ -36,3 +36,19 @@ table.orders th, table.orders td { border-bottom:1px solid var(--line); padding:
 footer.site { text-align:center; color:#5a5480; padding:26px; font-size:14px; }
 .spinner { font-size:19px; color:var(--purple); }
 .code-big { font-size:30px; letter-spacing:4px; color:var(--purple); font-weight:bold; text-align:center; }
+
+/* Mobile hero: keep every word, tighten sizes/spacing so the
+   "Make their song — hear it free" button lands on the first screen.
+   Desktop layout untouched. */
+@media (max-width: 560px) {
+  header.site { padding: 10px 14px; gap: 10px; }
+  header.site img { height: 40px; }
+  header.site .brand { font-size: 19px; }
+  header.site nav { gap: 12px; }
+  header.site nav a { font-size: 14px; }
+  main { padding: 14px 16px 48px; }
+  h1 { font-size: 29px; margin: 6px 0; }
+  .tagline { font-size: 18px !important; margin: 2px 0 6px !important; }
+  p.lede { font-size: 17px; line-height: 1.4; margin: 8px 0; }
+  .hero-offer { font-size: 17px !important; line-height: 1.4 !important; margin: 4px 0 12px !important; }
+}
