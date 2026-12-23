@@ -29,6 +29,10 @@ const INTEREST_WORDS = [
   [/\bswim\w*\b/, 'Swimming'],
   [/\btrains?\b/, 'Trains'],
   [/\bcook\w*\b|\bbak\w*\b/, 'Cooking'],
+  [/\bminecraft\b|\bvideo games?\b|\bgaming\b|\bgamer\b|\bfortnite\b|\broblox\b|\bnintendo\b|\bplaystation\b|\bxbox\b|\bzelda\b|\bmario\b|\bpokemon\b/, 'Video games'],
+  [/\bpizza\b/, 'Pizza'],
+  [/\bbikes?\b|\bbicycles?\b|\bcycling\b/, 'Riding bikes'],
+  [/\bschool\b|\bkindergarten\b|\bclassroom\b|\bteacher\b/, 'School'],
 ];
 
 const SPECIAL_WORDS = [
