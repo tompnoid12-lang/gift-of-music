@@ -1,43 +1,71 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
 
-const INTERESTS = ['Space and planets', 'Dinosaurs', 'Soccer', 'Dancing', 'Drawing', 'Animals', 'Superheroes', 'Music', 'Reading', 'Swimming', 'Trains', 'Cooking'];
-const SPECIAL = ['Big bright smile', 'Heart of the home', 'Dreams of a puppy', 'Loves to laugh', 'Brave and kind', 'Best hug giver', 'Has a big sister', 'Has a big brother', 'Has a little sister', 'Has a little brother'];
-
-function chipHtml(values) { return values.map((v) => `<button type="button" class="chip" data-value="${v}">${v}</button>`).join(''); }
-$('#interest-chips').innerHTML = chipHtml(INTERESTS);
-$('#special-chips').innerHTML = chipHtml(SPECIAL);
-$('#age-chips').innerHTML = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((a) => `<button type="button" class="chip" data-value="${a}">${a}</button>`).join('');
 $('#bonnie-choices').innerHTML = ['Girl', 'Age 9', 'Golden hair', 'Space and planets', 'Two little sisters', 'Dreams of a puppy', 'Big bright smile', 'Heart of the home', 'Pop']
   .map((v) => `<span class="chip" aria-pressed="true">${v}</span>`).join('');
 
-const state = { gender: '', age: null, hair: '', eyes: '', interests: new Set(), special: new Set(), style: '', generationId: null, selectedTakeId: null };
+const state = { generationId: null, selectedTakeId: null };
 
-document.querySelectorAll('.chips[data-group]').forEach((group) => {
-  group.addEventListener('click', (e) => {
-    const btn = e.target.closest('.chip'); if (!btn) return;
-    const name = group.dataset.group, single = group.dataset.single === '1', val = btn.dataset.value;
-    if (single) {
-      group.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
-      btn.setAttribute('aria-pressed', 'true');
-      if (name === 'gender') state.gender = val;
-      if (name === 'age') state.age = parseInt(val, 10);
-      if (name === 'hair') state.hair = val;
-      if (name === 'eyes') state.eyes = val;
-      if (name === 'style') state.style = val;
-    } else {
-      const set = name === 'interests' ? state.interests : state.special;
-      if (set.has(val)) { set.delete(val); btn.setAttribute('aria-pressed', 'false'); }
-      else { set.add(val); btn.setAttribute('aria-pressed', 'true'); }
-    }
-  });
-});
+// --- about-text parsing ------------------------------------------------------
+// The form now takes one free-text "Tell us about them" box instead of tap
+// chips. The song builder on the server still works with the structured
+// fields it has always used, so we read the familiar words out of her text
+// and fill those fields in. Her exact words ALSO go through untouched as
+// extraDetails, which the song sings as its own verse line either way — so
+// nothing she writes is lost, and the words below only decide which theme
+// and details the song is built around. Matches are returned in the order
+// she mentions them: the first interest she names still drives the song's
+// theme, exactly like the first chip she used to tap.
+const INTEREST_WORDS = [
+  [/\bspace\b|\bplanets?\b|\brockets?\b|\bstars?\b|\bmoon\b/, 'Space and planets'],
+  [/\bdinosaurs?\b|\bdinos?\b|\bt-?rex\b/, 'Dinosaurs'],
+  [/\bsoccer\b|\bfootball\b/, 'Soccer'],
+  [/\bdanc\w*\b|\bballet\b/, 'Dancing'],
+  [/\bdraw\w*\b|\bpaint\w*\b|\bcoloring\b|\bcrayons?\b/, 'Drawing'],
+  [/\banimals?\b|\bdogs?\b|\bcats?\b|\bpupp\w+\b|\bhorses?\b|\bkittens?\b/, 'Animals'],
+  [/\bsuperhero\w*\b|\bsuper hero\w*\b/, 'Superheroes'],
+  [/\bmusic\b|\bsing\w*\b|\bpiano\b|\bguitar\b/, 'Music'],
+  [/\bread\w*\b|\bbooks?\b|\bstory\b|\bstories\b/, 'Reading'],
+  [/\bswim\w*\b/, 'Swimming'],
+  [/\btrains?\b/, 'Trains'],
+  [/\bcook\w*\b|\bbak\w*\b/, 'Cooking'],
+];
 
-function press(groupName, value) {
-  document.querySelectorAll(`.chips[data-group="${groupName}"] .chip`).forEach((c) => {
-    const on = Array.isArray(value) ? value.includes(c.dataset.value) : c.dataset.value === String(value);
-    c.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
+const SPECIAL_WORDS = [
+  [/\bheart of (the|our) home\b/, 'Heart of the home'],
+  [/\bdreams? of a puppy\b|\bwants a puppy\b|\bwish\w* for a puppy\b/, 'Dreams of a puppy'],
+  [/\bsmile\b/, 'Big bright smile'],
+  [/\blaugh\w*\b/, 'Loves to laugh'],
+  [/\bbrave\b|\bkind\b/, 'Brave and kind'],
+  [/\bhugs?\b/, 'Best hug giver'],
+  [/\bbig sister\b/, 'Has a big sister'],
+  [/\bbig brother\b/, 'Has a big brother'],
+  [/\blittle sister\b/, 'Has a little sister'],
+  [/\blittle brother\b/, 'Has a little brother'],
+];
+
+function scanWords(text, table) {
+  const lower = text.toLowerCase();
+  const found = [];
+  for (const [re, value] of table) {
+    const m = re.exec(lower);
+    if (m) found.push({ at: m.index, value });
+  }
+  found.sort((a, b) => a.at - b.at);
+  return found.map((f) => f.value);
+}
+
+// Hair / eye colors used to be tap chips with a fixed set of values. If she
+// writes them ("brown hair", "her eyes are blue") we recover the same values;
+// if she doesn't mention them, the fields stay blank and the song uses its
+// built-in no-color lines, exactly as it did when the chips were left untapped.
+function scanColor(text, kind) {
+  const colors = kind === 'hair' ? ['brown', 'black', 'blonde', 'golden', 'red'] : ['brown', 'blue', 'green', 'hazel'];
+  const lower = text.toLowerCase();
+  const nouns = kind === 'hair' ? 'hair' : 'eyes?';
+  let m = new RegExp('\\b(' + colors.join('|') + ')\\s+' + nouns + '\\b').exec(lower);
+  if (!m) m = new RegExp('\\b' + nouns + '\\s+(?:is|are|was)\\s+(' + colors.join('|') + ')\\b').exec(lower);
+  return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : '';
 }
 
 // Hero CTA: anonymous funnel counter ping (loads -> taps -> generations).
@@ -50,26 +78,28 @@ if (heroCta) heroCta.addEventListener('click', () => {
 $('#like-bonnie').addEventListener('click', () => {
   // Preset ONLY the music style (Pop). Everything else starts blank so the
   // visitor builds their own child's song, not a copy of the example.
-  state.gender = ''; state.age = null; state.hair = ''; state.eyes = '';
-  state.interests = new Set(); state.special = new Set(); state.style = 'pop';
+  document.querySelectorAll('input[name="gender"]').forEach((r) => { r.checked = false; });
   $('#childName').value = '';
+  $('#ageSelect').value = '';
   $('#extraDetails').value = '';
-  press('gender', ''); press('age', ''); press('hair', ''); press('eyes', '');
-  press('interests', []); press('special', []); press('style', 'pop');
+  $('#styleSelect').value = 'pop';
   document.getElementById('create').scrollIntoView({ behavior: 'smooth' });
 });
 
 function brief() {
+  const about = $('#extraDetails').value.trim();
+  const genderEl = document.querySelector('input[name="gender"]:checked');
+  const ageVal = $('#ageSelect').value;
   return {
     childName: $('#childName').value.trim(),
-    gender: state.gender,
-    childAge: state.age,
-    hairColor: state.hair,
-    eyeColor: state.eyes,
-    interests: [...state.interests],
-    special: [...state.special],
-    extraDetails: $('#extraDetails').value.trim(),
-    style: state.style,
+    gender: genderEl ? genderEl.value : '',
+    childAge: ageVal ? parseInt(ageVal, 10) : null,
+    hairColor: scanColor(about, 'hair'),
+    eyeColor: scanColor(about, 'eyes'),
+    interests: scanWords(about, INTEREST_WORDS),
+    special: scanWords(about, SPECIAL_WORDS),
+    extraDetails: about,
+    style: $('#styleSelect').value,
   };
 }
 
@@ -152,11 +182,11 @@ function renderTakes(data) {
   $('#generating-note').hidden = true;
   setWaitCat(false);
   $('#regenerate').hidden = false;
-  $('#takes').innerHTML = '<p><strong>Pick the one you love:</strong></p>' + data.takes.map((t) => `
+  $('#takes').innerHTML = '<p><strong>Have a listen — then send the one you love:</strong></p>' + data.takes.map((t) => `
     <div class="take" data-take="${t.takeId}">
       <p style="margin:0 0 6px"><strong>${t.title || 'Your song'}</strong> — version ${t.idx + 1}</p>
-      <audio controls src="${t.audioUrl}"></audio>
-      <button class="btn small choose" type="button" data-take="${t.takeId}">Choose this one</button>
+      <audio controls controlsList="nodownload" src="${t.audioUrl}"></audio>
+      <button class="btn small choose cart-btn" type="button" data-take="${t.takeId}" aria-label="Send this one — go to checkout" title="Send this one — go to checkout"><svg class="cart-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></button>
     </div>`).join('');
   document.querySelectorAll('.choose').forEach((btn) => btn.addEventListener('click', () => {
     state.selectedTakeId = parseInt(btn.dataset.take, 10);

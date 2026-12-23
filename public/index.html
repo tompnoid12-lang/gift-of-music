@@ -29,45 +29,47 @@
 <main>
   <h2 id="create">Make their song</h2>
   <div class="card" id="step1">
-    <p class="muted" style="margin-top:0;">Only three things needed: boy or girl, their name, and a music type. Everything else is optional &mdash; tap what fits and it goes in the song.</p>
+    <div class="builder-flex">
+    <div class="builder-form">
+    <p class="muted" style="margin-top:0;">Only three things needed: boy or girl, their name, and a music type. Everything else is optional &mdash; just tell us about them below and it goes in the song.</p>
     <label class="f">Is the song for a boy or a girl?</label>
-    <div class="chips" data-group="gender" data-single="1">
-      <button type="button" class="chip" data-value="girl">Girl</button>
-      <button type="button" class="chip" data-value="boy">Boy</button>
+    <div class="segmented" role="radiogroup" aria-label="Boy or girl">
+      <label class="seg"><input type="radio" name="gender" value="girl"><span>Girl</span></label>
+      <label class="seg"><input type="radio" name="gender" value="boy"><span>Boy</span></label>
     </div>
     <label class="f" for="childName">What do you call them?</label>
     <input type="text" id="childName" maxlength="60" autocomplete="off">
-    <label class="f">Music type</label>
-    <div class="chips" data-group="style" data-single="1">
-      <button type="button" class="chip pink" data-value="rock">Rock</button>
-      <button type="button" class="chip pink" data-value="pop">Pop</button>
-      <button type="button" class="chip pink" data-value="hip_hop">Hip Hop</button>
-      <button type="button" class="chip pink" data-value="punk_pop">Punk Pop</button>
-      <button type="button" class="chip pink" data-value="folk">Folk</button>
-    </div>
-    <label class="f">Age (optional)</label>
-    <div class="chips" data-group="age" data-single="1" id="age-chips"></div>
-    <label class="f">Hair color (optional)</label>
-    <div class="chips" data-group="hair" data-single="1">
-      <button type="button" class="chip" data-value="Brown">Brown</button>
-      <button type="button" class="chip" data-value="Black">Black</button>
-      <button type="button" class="chip" data-value="Blonde">Blonde</button>
-      <button type="button" class="chip" data-value="Golden">Golden</button>
-      <button type="button" class="chip" data-value="Red">Red</button>
-    </div>
-    <label class="f">Eye color (optional)</label>
-    <div class="chips" data-group="eyes" data-single="1">
-      <button type="button" class="chip" data-value="Brown">Brown</button>
-      <button type="button" class="chip" data-value="Blue">Blue</button>
-      <button type="button" class="chip" data-value="Green">Green</button>
-      <button type="button" class="chip" data-value="Hazel">Hazel</button>
-    </div>
-    <label class="f">Things they like (optional — tap all that fit)</label>
-    <div class="chips" data-group="interests" id="interest-chips"></div>
-    <label class="f">Something special about them (optional — tap all that fit)</label>
-    <div class="chips" data-group="special" id="special-chips"></div>
-    <label class="f" for="extraDetails">Anything else we should sing about? (optional)</label>
-    <textarea id="extraDetails" rows="2" maxlength="400"></textarea>
+    <label class="f" for="styleSelect">Music type</label>
+    <select id="styleSelect">
+      <option value="">Choose a music type&hellip;</option>
+      <option value="rock">Rock</option>
+      <option value="pop">Pop</option>
+      <option value="hip_hop">Hip Hop</option>
+      <option value="punk_pop">Punk Pop</option>
+      <option value="folk">Folk</option>
+    </select>
+    <label class="f" for="ageSelect">Age (optional)</label>
+    <select id="ageSelect">
+      <option value="">Any age</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="7">7</option>
+      <option value="8">8</option>
+      <option value="9">9</option>
+      <option value="10">10</option>
+      <option value="11">11</option>
+      <option value="12">12</option>
+      <option value="13">13</option>
+      <option value="14">14</option>
+      <option value="15">15</option>
+      <option value="16">16</option>
+      <option value="17">17</option>
+      <option value="18">18</option>
+    </select>
+    <label class="f" for="extraDetails">Tell us about them &mdash; what they love, what makes them special (optional)</label>
+    <textarea id="extraDetails" rows="4" maxlength="400" placeholder="e.g. She loves dinosaurs and dancing, has brown hair and a big bright smile, and dreams of a puppy."></textarea>
     <p class="err" id="gen-error" hidden></p>
     <p class="minute-note">Songs take about a minute to make &mdash; tap below and give us one minute.</p>
     <button class="btn" id="generate" type="button">Create their song</button>
@@ -76,6 +78,21 @@
       <label class="f" for="unlock-email">You&rsquo;ve used your free songs. Add your email to make more:</label>
       <input type="email" id="unlock-email" autocomplete="email">
       <button class="btn secondary small" id="unlock-btn" type="button">Unlock more songs</button>
+    </div>
+    </div>
+    <aside class="example-preview" aria-label="Example letter">
+      <p class="ep-label">Example &mdash; here&rsquo;s the letter they&rsquo;ll get</p>
+      <div class="letter-mini">
+        <p class="lm-brand">The Gift of Music</p>
+        <p class="lm-for">For Emma</p>
+        <p class="lm-msg">My dearest Emma,<br>From the moment you were born, you filled our house with music. This song is yours &mdash; made just for you, so you always remember how very much you are loved.<br>Happy birthday, sweetheart.</p>
+        <p class="lm-from">With love, from Grandma Rose (Grandma)</p>
+        <p class="lm-song">&ldquo;Emma&rsquo;s Garden Song&rdquo; was made just for you.</p>
+        <div class="lm-qr"><svg width="84" height="84" viewBox="0 0 33 33"><rect width="33" height="33" fill="#fff"/><path d="M4 4h7v1h-7ZM14 4h1v2h-1ZM16 4h1v1h-1ZM20 4h1v1h-1ZM22 4h7v1h-7ZM4 5h1v5h-1ZM10 5h1v5h-1ZM12 5h1v1h-1ZM17 5h4v1h-4ZM22 5h1v5h-1ZM28 5h1v5h-1ZM6 6h3v3h-3ZM16 6h1v1h-1ZM20 6h1v1h-1ZM24 6h3v3h-3ZM12 7h3v1h-3ZM16 7h3v1h-3ZM13 8h1v1h-1ZM17 8h1v1h-1ZM20 8h1v1h-1ZM12 9h2v1h-2ZM15 9h2v1h-2ZM18 9h2v1h-2ZM4 10h7v1h-7ZM12 10h1v1h-1ZM14 10h1v1h-1ZM16 10h1v1h-1ZM18 10h1v1h-1ZM20 10h1v1h-1ZM22 10h7v1h-7ZM13 11h3v1h-3ZM18 11h3v1h-3ZM4 12h5v1h-5ZM10 12h4v1h-4ZM15 12h7v1h-7ZM23 12h1v2h-1ZM25 12h1v1h-1ZM27 12h1v2h-1ZM4 13h2v1h-2ZM8 13h2v1h-2ZM11 13h2v1h-2ZM14 13h1v2h-1ZM16 13h1v1h-1ZM18 13h1v1h-1ZM20 13h1v1h-1ZM5 14h3v1h-3ZM9 14h3v1h-3ZM18 14h2v1h-2ZM21 14h5v1h-5ZM27 14h2v1h-2ZM5 15h1v1h-1ZM7 15h1v1h-1ZM9 15h1v1h-1ZM18 15h1v1h-1ZM20 15h3v1h-3ZM28 15h1v1h-1ZM6 16h1v1h-1ZM8 16h1v1h-1ZM10 16h10v1h-10ZM21 16h4v1h-4ZM26 16h3v1h-3ZM4 17h2v1h-2ZM7 17h2v1h-2ZM11 17h2v1h-2ZM15 17h1v1h-1ZM18 17h1v1h-1ZM20 17h1v1h-1ZM23 17h1v1h-1ZM25 17h1v1h-1ZM27 17h1v1h-1ZM4 18h1v3h-1ZM7 18h4v1h-4ZM14 18h1v1h-1ZM17 18h1v1h-1ZM19 18h3v1h-3ZM23 18h3v1h-3ZM27 18h2v1h-2ZM6 19h1v1h-1ZM9 19h1v1h-1ZM11 19h1v1h-1ZM13 19h1v1h-1ZM15 19h1v1h-1ZM18 19h2v1h-2ZM23 19h2v1h-2ZM28 19h1v1h-1ZM6 20h5v1h-5ZM12 20h1v3h-1ZM15 20h4v1h-4ZM20 20h5v1h-5ZM26 20h1v1h-1ZM14 21h2v1h-2ZM17 21h1v1h-1ZM19 21h2v1h-2ZM24 21h2v1h-2ZM4 22h7v1h-7ZM20 22h1v2h-1ZM22 22h1v1h-1ZM24 22h1v1h-1ZM26 22h3v1h-3ZM4 23h1v5h-1ZM10 23h1v5h-1ZM13 23h1v1h-1ZM15 23h2v1h-2ZM18 23h1v1h-1ZM24 23h2v1h-2ZM27 23h1v1h-1ZM6 24h3v3h-3ZM12 24h2v1h-2ZM16 24h9v1h-9ZM26 24h1v1h-1ZM12 25h1v2h-1ZM14 25h2v1h-2ZM20 25h3v1h-3ZM24 25h5v1h-5ZM16 26h2v1h-2ZM25 26h2v1h-2ZM28 26h1v2h-1ZM12 27h2v1h-2ZM15 27h1v1h-1ZM18 27h8v1h-8ZM4 28h7v1h-7ZM12 28h1v1h-1ZM15 28h3v1h-3ZM22 28h7v1h-7Z" fill="#000"/></svg></div>
+        <p class="lm-code">SAM-PLE</p>
+        <p class="lm-small">Scan the code with a phone camera to hear the song, or type the code at sendgiftofmusic.com</p>
+      </div>
+    </aside>
     </div>
   </div>
 
