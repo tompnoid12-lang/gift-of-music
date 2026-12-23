@@ -27,29 +27,6 @@
   </nav>
 </header>
 <main>
-  <h1>A song made just for them — delivered in their very own mail.</h1>
-  <p class="tagline" style="color:var(--pink);font-size:21px;font-style:italic;margin:2px 0 10px;">Making the temporary permanent.</p>
-  <p class="lede">Create a song for a child you love, and send them a letter with a personalized QR code and a personal message from you — one they can keep forever, to remember the occasion.</p>
-  <p class="hero-offer" style="color:var(--purple);font-size:19px;font-weight:600;line-height:1.45;margin:4px 0 14px;">Send a letter to last forever &mdash; $5.99, postage included. You pick the song, we print and mail the letter. Hear it first &mdash; you only pay if you send it. Arrives in about 5&ndash;7 business days.</p>
-  <p style="margin:0 0 18px;"><a class="btn" id="hero-cta" href="#create" style="text-decoration:none;">Make their song &mdash; hear it free</a></p>
-
-  <h2>See the moment</h2>
-  <div class="card">
-    <figure>
-      <video controls preload="metadata" src="/assets/ad.mp4" aria-label="A 52 second video showing a child receiving a Gift of Music letter, scanning the code, and hearing her song"></video>
-      <figcaption>See the moment a Gift of Music letter arrives (52 seconds)</figcaption>
-    </figure>
-  </div>
-
-  <h2 id="example">Hear a real example</h2>
-  <div class="card">
-    <p><strong>Bonnie&rsquo;s Galaxy</strong> — made for Bonnie, 9, who loves space and planets.</p>
-    <audio controls preload="metadata" src="/assets/bonnie.mp3"></audio>
-    <p class="muted">Bonnie&rsquo;s choices:</p>
-    <div class="chips" id="bonnie-choices"></div>
-    <button class="btn secondary" id="like-bonnie" type="button">Make a song like this</button>
-  </div>
-
   <h2 id="create">Make their song</h2>
   <div class="card" id="step1">
     <p class="muted" style="margin-top:0;">Only three things needed: boy or girl, their name, and a music type. Everything else is optional &mdash; tap what fits and it goes in the song.</p>
@@ -92,6 +69,7 @@
     <label class="f" for="extraDetails">Anything else we should sing about? (optional)</label>
     <textarea id="extraDetails" rows="2" maxlength="400"></textarea>
     <p class="err" id="gen-error" hidden></p>
+    <p class="minute-note">Songs take about a minute to make &mdash; tap below and give us one minute.</p>
     <button class="btn" id="generate" type="button">Create their song</button>
     <p class="muted" id="cap-note"></p>
     <div id="unlock" hidden>
@@ -103,6 +81,10 @@
 
   <div class="card" id="step2" hidden>
     <p class="spinner" id="generating-note">Your song is being generated&hellip;</p>
+    <div id="wait-cat" hidden>
+      <video src="/assets/cat-wait.mp4" autoplay muted loop playsinline preload="metadata" aria-label="A short cat video to watch while your song is being made"></video>
+      <p class="wait-cat-caption">While you wait&hellip;</p>
+    </div>
     <div id="takes"></div>
     <button class="btn secondary" id="regenerate" type="button" hidden>Regenerate</button>
   </div>
@@ -130,6 +112,29 @@
     <button class="btn" id="pay" type="button">Continue to payment — $5.99</button>
     <div id="checkout" style="margin-top:18px"></div>
     <p class="muted">Payments run securely through Stripe. Your letter is printed and mailed once payment is complete.</p>
+  </div>
+
+  <h1>A song made just for them — delivered in their very own mail.</h1>
+  <p class="tagline" style="color:var(--pink);font-size:21px;font-style:italic;margin:2px 0 10px;">Making the temporary permanent.</p>
+  <p class="lede">Create a song for a child you love, and send them a letter with a personalized QR code and a personal message from you — one they can keep forever, to remember the occasion.</p>
+  <p class="hero-offer" style="color:var(--purple);font-size:19px;font-weight:600;line-height:1.45;margin:4px 0 14px;">Send a letter to last forever &mdash; $5.99, postage included. You pick the song, we print and mail the letter. Hear it first &mdash; you only pay if you send it. Arrives in about 5&ndash;7 business days.</p>
+  <p style="margin:0 0 18px;"><a class="btn" id="hero-cta" href="#create" style="text-decoration:none;">Make their song &mdash; hear it free</a></p>
+
+  <h2>See the moment</h2>
+  <div class="card">
+    <figure>
+      <video controls preload="metadata" src="/assets/ad.mp4" aria-label="A 52 second video showing a child receiving a Gift of Music letter, scanning the code, and hearing her song"></video>
+      <figcaption>See the moment a Gift of Music letter arrives (52 seconds)</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="example">Hear a real example</h2>
+  <div class="card">
+    <p><strong>Bonnie&rsquo;s Galaxy</strong> — made for Bonnie, 9, who loves space and planets.</p>
+    <audio controls preload="metadata" src="/assets/bonnie.mp3"></audio>
+    <p class="muted">Bonnie&rsquo;s choices:</p>
+    <div class="chips" id="bonnie-choices"></div>
+    <button class="btn secondary" id="like-bonnie" type="button">Make a song like this</button>
   </div>
 
   <div class="card">

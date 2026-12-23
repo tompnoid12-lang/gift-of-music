@@ -36,6 +36,10 @@ table.orders th, table.orders td { border-bottom:1px solid var(--line); padding:
 footer.site { text-align:center; color:#5a5480; padding:26px; font-size:14px; }
 .spinner { font-size:19px; color:var(--purple); }
 .code-big { font-size:30px; letter-spacing:4px; color:var(--purple); font-weight:bold; text-align:center; }
+.minute-note { font-weight:300; font-style:italic; font-size:17px; color:var(--pink); margin:14px 0 8px; }
+#wait-cat { text-align:center; margin:10px 0 4px; }
+#wait-cat video { width:min(320px, 100%); height:auto; display:block; margin:0 auto; border-radius:12px; }
+.wait-cat-caption { color:#5a5480; font-style:italic; font-size:15px; margin:8px 0 0; }
 
 /* Mobile hero: keep every word, tighten sizes/spacing so the
    "Make their song — hear it free" button lands on the first screen.

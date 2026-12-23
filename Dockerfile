@@ -16,6 +16,7 @@ RUN mkdir -p assets \
   && cp __stage/*logo*.png assets/logo.png \
   && base64 -d __stage/assets-src/logo-small.png.b64 > assets/logo-small.png \
   && base64 -d __stage/assets-src/favicon.png.b64 > assets/favicon.png \
+  && base64 -d __stage/assets-src/cat-wait.mp4.b64 > assets/cat-wait.mp4 \
   && rm -rf __stage
 ENV NODE_ENV=production
 # App data (SQLite db + downloaded song MP3s) lives in /app/data.

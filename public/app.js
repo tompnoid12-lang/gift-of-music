@@ -92,8 +92,22 @@ const POLL_INTERVAL_MS = 4000;
 const POLL_MAX_WAIT_MS = 3 * 60 * 1000; // ~3 minutes stuck = offer the exit
 const POLL_MAX_FAILURES = 3; // consecutive dropped checks before the same exit
 
+// Cat video: lives inside the Step 2 wait card and may only be on screen
+// (and playing) while a generation is actually in flight. It is toggled at
+// exactly the points where #generating-note is shown or hidden.
+function setWaitCat(show) {
+  const wrap = $('#wait-cat'); if (!wrap) return;
+  wrap.hidden = !show;
+  const v = wrap.querySelector('video');
+  if (!v) return;
+  if (show) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  else v.pause();
+}
+setWaitCat(false); // autoplay must not start it behind the hidden card on page load
+
 function showGenerationStuck() {
   $('#generating-note').hidden = true;
+  setWaitCat(false);
   $('#takes').innerHTML = '<p class="err">This is taking longer than it should, and we are not getting updates on your song. Please tap Regenerate to try again.</p>';
   $('#regenerate').hidden = false;
   setGenerationBusy(false);
@@ -102,6 +116,7 @@ function showGenerationStuck() {
 async function pollGeneration(id) {
   $('#step2').hidden = false;
   $('#generating-note').hidden = false;
+  setWaitCat(true);
   $('#generating-note').textContent = 'Your song is being generated — usually under a minute. Stay on this page.';
   $('#takes').innerHTML = ''; $('#regenerate').hidden = true;
   const startedAt = Date.now();
@@ -122,6 +137,7 @@ async function pollGeneration(id) {
       if (data.status === 'failed') {
         setGenerationBusy(false);
         $('#generating-note').hidden = true;
+        setWaitCat(false);
         $('#takes').innerHTML = `<p class="err">${data.error || 'That generation did not finish.'} You can try again — it does not use one of your free songs.</p>`;
         $('#regenerate').hidden = false;
         return;
@@ -134,6 +150,7 @@ async function pollGeneration(id) {
 
 function renderTakes(data) {
   $('#generating-note').hidden = true;
+  setWaitCat(false);
   $('#regenerate').hidden = false;
   $('#takes').innerHTML = '<p><strong>Pick the one you love:</strong></p>' + data.takes.map((t) => `
     <div class="take" data-take="${t.takeId}">
