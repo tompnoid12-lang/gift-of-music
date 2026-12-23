@@ -346,6 +346,16 @@ function themeFor(brief) {
   return FALLBACK_THEME;
 }
 
+// The built-in theme key a brief matches, or null when it would fall back.
+// The auto-theme system (src/autothemes.js) only wakes up on a null here.
+function matchedThemeKey(brief) {
+  for (const raw of brief.interests || []) {
+    const key = String(raw).trim().toLowerCase();
+    if (THEMES[key]) return key;
+  }
+  return null;
+}
+
 function listText(items, fallback) {
   const arr = (items || []).filter(Boolean);
   if (!arr.length) return fallback;
@@ -383,7 +393,7 @@ function specialText(items) {
   return listText(phrases, 'has a heart of gold');
 }
 
-function buildSong(brief) {
+function buildSong(brief, themeOverride) {
   const name = brief.nickname || brief.childName;
   const fullName = brief.childName || name;
   const age = brief.childAge;
@@ -393,7 +403,7 @@ function buildSong(brief) {
   const special = specialText(brief.special);
   const extra = (brief.extraDetails || '').trim();
   const styleKey = STYLES[brief.style] ? brief.style : 'pop';
-  const theme = themeFor(brief);
+  const theme = themeOverride || themeFor(brief);
 
   const h = briefHash(JSON.stringify([name, age || '', brief.interests || [], brief.special || [], styleKey]));
   const core = theme.titles[Math.floor(h / TITLE_TEMPLATES.length) % theme.titles.length];
@@ -443,4 +453,4 @@ function buildSong(brief) {
   };
 }
 
-module.exports = { buildSong, STYLES };
+module.exports = { buildSong, STYLES, matchedThemeKey };

@@ -29,6 +29,14 @@ services:
         sync: false
       - key: STATS_TOKEN
         sync: false
+      # Self-growing song themes: an OpenAI-compatible key for the theme
+      # writer (src/autothemes.js). Leave unset to keep the feature off.
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      - key: LLM_BASE_URL
+        value: https://api.openai.com/v1
       - key: RETURN_STREET
         sync: false
       - key: RETURN_CITY

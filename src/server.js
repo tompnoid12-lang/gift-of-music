@@ -5,7 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 const db = require('./db');
-const { buildSong } = require('./lyrics');
+const { buildSong, matchedThemeKey } = require('./lyrics');
+const autothemes = require('./autothemes');
 const beatapi = require('./beatapi');
 const payments = require('./payments');
 const lob = require('./lob');
@@ -131,7 +132,16 @@ app.post('/api/generate', async (req, res) => {
     extraDetails: String(b.extraDetails || '').slice(0, 400),
     style: b.style,
   };
-  const song = buildSong(brief);
+  // Self-growing themes: when her words match no built-in theme, reuse a
+  // theme a previous buyer taught us or have a new one written and saved.
+  // Any failure returns null and the song falls back to the generic theme,
+  // exactly as before — this must never block or break a generation.
+  let themeOverride = null;
+  if (!matchedThemeKey(brief)) {
+    const auto = await autothemes.resolveTheme(db, brief).catch(() => null);
+    if (auto) themeOverride = auto.theme;
+  }
+  const song = buildSong(brief, themeOverride);
   const now = Date.now();
   const info = db.prepare(
     `INSERT INTO generations (session_id, status, brief_json, title, style, lyrics, created_at, updated_at)
@@ -490,6 +500,17 @@ function computeStats() {
 }
 
 app.get('/api/owner/stats', statsAuth, (req, res) => res.json(computeStats()));
+
+// --- owner: self-grown themes (inspect + kill switch) -------------------------
+app.get('/api/owner/themes', ownerAuth, (req, res) => {
+  res.json({ themes: autothemes.listThemes(db), misses: autothemes.listMisses(db) });
+});
+app.post('/api/owner/themes/delete', ownerAuth, (req, res) => {
+  const key = String((req.body || {}).key || '');
+  if (!key) return res.status(400).json({ error: 'Missing theme key.' });
+  const removed = autothemes.deleteTheme(db, key);
+  res.json({ ok: removed, removed });
+});
 
 // --- health + boot ------------------------------------------------------------
 app.get('/healthz', (req, res) => res.json({ ok: true }));

@@ -61,4 +61,13 @@ module.exports = {
   META_PIXEL_ID: (process.env.META_PIXEL_ID || '').replace(/[^0-9]/g, ''),
 
   FREE_GENERATION_CAP: 3,
+
+  // --- Self-growing song themes (src/autothemes.js) ----------------------------
+  // When a buyer's words match no built-in theme, an OpenAI-compatible chat
+  // model writes a new theme in the built-in shape; it is validated, saved in
+  // the auto_themes table and reused forever. Empty key = feature off, and
+  // every failure falls back to today's generic song. Never blocks a sale.
+  LLM_API_KEY: process.env.LLM_API_KEY || '',
+  LLM_BASE_URL: (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+  LLM_MODEL: process.env.LLM_MODEL || 'gpt-4o-mini',
 };

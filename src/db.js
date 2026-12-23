@@ -54,6 +54,19 @@ CREATE TABLE IF NOT EXISTS ctataps (
   day TEXT PRIMARY KEY,  -- YYYY-MM-DD in the owner's timezone (see config)
   count INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS auto_themes (
+  key TEXT PRIMARY KEY,        -- interest key, e.g. 'skateboarding'
+  aliases_json TEXT NOT NULL DEFAULT '[]',
+  theme_json TEXT NOT NULL,    -- theme object in the exact src/lyrics.js shape
+  created_at INTEGER NOT NULL,
+  uses INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS theme_misses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  extra TEXT,                  -- what the buyer typed, for the owner's backlog
+  interests_json TEXT NOT NULL DEFAULT '[]',
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE NOT NULL,
