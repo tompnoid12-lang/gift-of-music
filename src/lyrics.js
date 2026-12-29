@@ -33,6 +33,10 @@ const STYLES = {
     label: 'Folk',
     style: "warm acoustic folk, fingerpicked guitar, gentle fiddle, soft harmonies, heartfelt storytelling vocal, big singalong chorus, children's personalized song, clear warm lead vocal, catchy repeating chorus with the child's name, polished production, family-friendly",
   },
+  latin: {
+    label: 'Latin',
+    style: "warm latin pop, nylon-string guitar, gentle conga and shaker percussion, soft brass accents, joyful dancing vocal, big singalong chorus, children's personalized song, clear warm lead vocal, catchy repeating chorus with the child's name, polished production, family-friendly",
+  },
 };
 
 const NEGATIVE_TAGS = 'country, twang, screaming, heavy metal, explicit, mumbling, lo-fi';

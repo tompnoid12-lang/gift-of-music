@@ -113,8 +113,8 @@ app.post('/api/generate', async (req, res) => {
   if (!['boy', 'girl'].includes(b.gender)) {
     return res.status(400).json({ error: 'Please tap Boy or Girl.' });
   }
-  if (!['rock', 'pop', 'hip_hop', 'punk_pop', 'folk'].includes(b.style)) {
-    return res.status(400).json({ error: 'Please pick a music type: Rock, Pop, Hip Hop, Punk Pop, or Folk.' });
+  if (!['rock', 'pop', 'hip_hop', 'punk_pop', 'folk', 'latin'].includes(b.style)) {
+    return res.status(400).json({ error: 'Please pick a music type: Rock, Pop, Hip Hop, Punk Pop, Folk, or Latin.' });
   }
   const cap = capState(sid);
   if (!cap.unlocked && cap.freeLeft <= 0) {
